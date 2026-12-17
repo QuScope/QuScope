@@ -7,7 +7,7 @@ implementations based on Earl J. Kirkland's "Advanced Computing in Electron Micr
 The classical implementations serve as:
 1. Reference baseline for quantum algorithm validation
 2. Tested and validated physics implementations
-3. Comparison benchmarks for quantum advantage demonstrations
+3. Classical side of cost comparisons with quantum circuits
 
 Modules:
 - atomic_potential: Projected atomic potentials from abTEM (Kirkland or Lobato parametrization)

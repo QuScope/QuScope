@@ -18,6 +18,8 @@ STEM fixes found while validating the quantum STEM pipelines against abTEM on Sr
   with multilevel Monte Carlo over grids, and is ported from QuScope Bench. Also: displacements of atoms with
   an RMS per element, correlated motion, adjoint gradients, batched runs with CuPy, and slice potentials of
   displaced atoms for `QuantumMultisliceCircuit`.
+- `quscope.frozen_phonon.compare_quantum`: the cost of an estimate beside a lower bound on the circuit calls needed to
+  read the same average through a detector flag, and the cost per call above which a quantum computer cannot win.
 
 ### Changed (breaking)
 - Python >= 3.11 (was 3.9). abTEM requires it and now provides the atomic potentials; 3.9 is end-of-life and 3.10 reaches it in October 2026.
@@ -37,6 +39,9 @@ STEM fixes found while validating the quantum STEM pipelines against abTEM on Sr
   also from `simulate_ebsd`.
 
 ### Removed
+- The "quantum advantage" factors: the `quantum_advantage` entry and figure labels of `QuantumTomography` (always 2, the
+  size of a complex array over a real one) and the "Exponential advantage" printed by `QuantumWaveEncoder` (1 for any
+  power-of-two grid). Neither measured a speedup. Use `quscope.frozen_phonon.compare_quantum` for a detector signal.
 - `quantum_frozen_phonon.apply_frozen_phonon_to_potential`: it added noise to every pixel instead of moving atoms.
   Use `quscope.frozen_phonon.displaced_potentials`.
 - `quscope.ctem.KirklandPotential`, `quscope.utils.kirkland` (`KirklandPotential`,

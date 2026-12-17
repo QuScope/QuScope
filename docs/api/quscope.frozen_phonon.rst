@@ -18,6 +18,10 @@ illumination and orthogonal cells only.
    :members:
    :show-inheritance:
 
+.. automodule:: quscope.frozen_phonon.quantum_cost
+   :members:
+   :show-inheritance:
+
 .. automodule:: quscope.frozen_phonon.control
    :members:
    :show-inheritance:

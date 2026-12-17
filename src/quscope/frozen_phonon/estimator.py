@@ -2,7 +2,7 @@
 
 import math
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 from scipy.stats import chi2, norm
@@ -34,6 +34,7 @@ class Estimate:
     production_cost: float
     setup_cost: float
     plain_cost: float  # expected runs of plain sampling, from a small pilot
+    pilot_signals: tuple = field(repr=False)  # on the finest grid, for compare_quantum
 
     @property
     def half_width(self) -> float:
@@ -195,6 +196,7 @@ def estimate_mean(
                 production_cost=float(count),
                 setup_cost=float(setup),
                 plain_cost=plain_cost,
+                pilot_signals=tuple(finest[:, 1].tolist()),
             )
 
         def gradient(k):
@@ -245,4 +247,5 @@ def estimate_mean(
         production_cost=float(np.dot(counts, costs)),
         setup_cost=float(setup + remaining),
         plain_cost=plain_cost,
+        pilot_signals=tuple(finest[:, 1].tolist()),
     )

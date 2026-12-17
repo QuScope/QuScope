@@ -23,10 +23,11 @@ class QuantumWaveEncoder:
 
     where i,j index pixel positions and require 2×log₂(N) qubits.
 
-    Key advantages:
-    1. Exponential state space: 2^n states vs N² classical
+    Properties:
+    1. Compact register: 2·log₂(N) qubits hold the N² amplitudes
     2. Natural quantum evolution (no classical intermediate steps)
-    3. Enables quantum advantage for multislice propagation
+    3. Reading all N² pixels needs many repetitions, so a small register alone
+       does not make a simulation faster
     """
 
     def __init__(self, grid_size: int):
@@ -50,7 +51,6 @@ class QuantumWaveEncoder:
             f"  Quantum state space: 2^{self.n_qubits_total} = {2**self.n_qubits_total}"
         )
         print(f"  Classical array size: {self.N**2}")
-        print(f"  Exponential advantage: {2**self.n_qubits_total / self.N**2:.1f}×")
 
     def encode_plane_wave(self) -> QuantumCircuit:
         """
@@ -366,7 +366,8 @@ def demo_quantum_encoding():
     print("2. Amplitude encoding: O(log N) qubits, O(2^n) gates → EXPENSIVE!")
     print("3. For TEM: Start with plane wave (simplest)")
     print("4. Phase grating: Most expensive operation (~10^3 gates for 16×16)")
-    print("5. Quantum advantage: Kicks in at N > 32 (>10 qubits)")
+    print("5. Fewer qubits than pixels is not a speedup: see")
+    print("   quscope.frozen_phonon.compare_quantum for a detector signal")
 
     print("\n" + "=" * 70)
     print("NEXT STEPS:")

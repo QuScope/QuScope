@@ -12,5 +12,6 @@ reference implementations used to validate the quantum circuits.
 
    api/quscope.quantum_ctem
    api/quscope.ctem
+   api/quscope.frozen_phonon
    api/quscope.simulations
    api/quscope.utils

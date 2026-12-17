@@ -45,7 +45,7 @@ from quscope.quantum_ctem.quantum_ctem_circuit import (
 )
 from quscope.quantum_ctem.quantum_frozen_phonon import (
     DebyeWaller,
-    apply_frozen_phonon_to_potential,
+    as_phonon_potentials,
     QuantumThermalPhaseChannel,
 )
 from quscope.quantum_ctem.quantum_bloch_wave import (
@@ -264,22 +264,22 @@ def simulate_kikuchi(
     pixel_size: float,
     voltage: float,
     dw: Optional[DebyeWaller] = None,
-    n_phonon_configs: int = 32,
     use_quantum_phonon: bool = True,
-    rng_seed: int = 42,
+    phonon_potentials: Optional[np.ndarray] = None,
 ) -> Dict:
     """
     Kikuchi line pattern via quantum frozen-phonon ensemble.
 
     Physics:
-    - TDS electrons are computed over frozen-phonon displaced potentials.
-    - The Debye-Waller factor attenuates elastic diffraction; remainder
-      is scattered to all angles (diffuse background).
+    - The Debye-Waller factor attenuates the elastic wave; the remainder is diffuse (TDS).
+    - From displaced configurations, TDS = mean of |ψ_k|² minus |mean of ψ_k|².
     - Kikuchi contrast = gradient of the TDS intensity (excess / deficit bands).
 
     Engine:
       use_quantum_phonon=True  → QuantumThermalPhaseChannel (QTPC circuit)
-      use_quantum_phonon=False → classical frozen-phonon average
+      use_quantum_phonon=False → classical average over ``phonon_potentials``, the projected
+        potentials of displaced atoms with shape (configurations, N, N), for example from
+        ``quscope.frozen_phonon.displaced_potentials``. ``V`` and ``dw`` are not used.
     """
     if dw is None:
         dw = DebyeWaller(0.5)
@@ -288,30 +288,24 @@ def simulate_kikuchi(
     lam = relativistic_wavelength(voltage)
     sigma = interaction_constant(voltage, lam)
     KX_s, KY_s = _k_grid_shifted(N, pixel_size)
-    K_s = np.sqrt(KX_s ** 2 + KY_s ** 2)
-    dw_factor_s = dw.factor(K_s)
+    n_phonon_configs = 0
 
     if use_quantum_phonon:
-        # Use QTPC to get DW-attenuated exit wave, then compute TDS
+        # The ancilla-|1⟩ branch of QTPC is the diffuse wave: |ψ_k|²·(1 − DW²)
         qtpc = QuantumThermalPhaseChannel(N, pixel_size, voltage, dw)
         result = qtpc.simulate(V, n_dephasing_modes=min(8, N * N // 4))
-        psi_thermal = result["psi_exit"]
-        # TDS intensity = total - elastic (direct beam)
-        psi_el = np.ones((N, N), dtype=complex) * np.exp(1j * sigma * V) / N
-        I_total = np.abs(np.fft.fftshift(np.fft.fft2(psi_thermal))) ** 2
-        I_elastic = np.abs(np.fft.fftshift(np.fft.fft2(psi_el))) ** 2
-        I_tds_raw = np.abs(I_total - I_elastic * dw_factor_s)
+        I_tds_raw = np.abs(np.fft.fftshift(np.fft.fft2(result["psi_diffuse"]))) ** 2
         method = f"QTPC quantum frozen phonon"
         fully_quantum = result["metrics"]["fully_quantum"]
     else:
         # Classical accumulation
-        configs = apply_frozen_phonon_to_potential(V, dw, n_phonon_configs, rng_seed)
-        I_tds_raw = np.zeros((N, N))
-        for V_disp in configs:
-            V_k = np.fft.fftshift(np.fft.fft2(V_disp))
-            I_el_k = np.abs(V_k * sigma * dw_factor_s) ** 2
-            I_tds_raw += gaussian_filter(I_el_k, sigma=N / 8.0)
-        I_tds_raw /= n_phonon_configs
+        if phonon_potentials is None:
+            raise ValueError("the classical average needs phonon_potentials of displaced atoms")
+        configs = as_phonon_potentials(phonon_potentials)
+        n_phonon_configs = len(configs)
+        waves = np.fft.fft2(np.exp(1j * sigma * configs), norm="ortho") / N
+        I_tds_raw = np.mean(np.abs(waves) ** 2, axis=0) - np.abs(waves.mean(axis=0)) ** 2
+        I_tds_raw = np.fft.fftshift(np.clip(I_tds_raw, 0.0, None))
         method = f"Classical frozen phonon ({n_phonon_configs} configs)"
         fully_quantum = False
 
@@ -440,9 +434,9 @@ def simulate_ebsd(
     voltage: float,
     dw: Optional[DebyeWaller] = None,
     cbw: Optional[ClassicalBlochWave] = None,
-    n_phonon_configs: int = 32,
     tilt_deg: float = 70.0,
     use_quantum_phonon: bool = True,
+    phonon_potentials: Optional[np.ndarray] = None,
 ) -> Dict:
     """
     Electron Backscatter Diffraction (EBSD).
@@ -457,7 +451,7 @@ def simulate_ebsd(
         dw = DebyeWaller(0.5)
 
     kik = simulate_kikuchi(V, pixel_size, voltage, dw,
-                           n_phonon_configs, use_quantum_phonon)
+                           use_quantum_phonon, phonon_potentials)
     pattern = kik["pattern"].copy()
     lam = kik["wavelength"]
     fully_quantum = kik["metrics"]["fully_quantum"]

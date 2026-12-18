@@ -14,8 +14,7 @@ Physical Framework:
     4. Lens CTF: exp(iχ(k)) via DiagonalGate (aberration function)
     5. IQFT: Transform back to real space
 
-This is a quantum implementation suitable for publication-quality
-demonstrations of quantum advantage in electron microscopy simulation.
+The circuit reproduces the classical result; it is not a claim of speedup.
 
 References:
     - Kirkland, E. J. (2020). Advanced Computing in Electron Microscopy.

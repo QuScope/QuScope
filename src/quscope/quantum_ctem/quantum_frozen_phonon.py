@@ -68,7 +68,9 @@ class DebyeWaller:
     """
     Debye-Waller factor and mean-square thermal displacement.
 
-    Convention: DW(g) = exp(−B|g|²/2),  B = 8π²⟨u²⟩  [Å²]
+    Convention: DW(g) = exp(−B|g|²/4),  B = 8π²⟨u²⟩  [Å²], with g = 1/d in 1/Å and ⟨u²⟩ the
+    mean-square displacement along one axis. This is the factor for the wave amplitude,
+    the average of exp(2πi g·u) over Gaussian displacements. The factor for Bragg intensities is its square.
 
     Typical B-factors (Å²):
         Mo  0.406      S  0.627
@@ -83,30 +85,32 @@ class DebyeWaller:
         self.B = B_iso
 
     def factor(self, g_magnitude: np.ndarray) -> np.ndarray:
-        """DW(g) = exp(−B·|g|²/2)."""
-        return np.exp(-self.B * g_magnitude ** 2 / 2.0)
+        """Amplitude factor DW(g) = exp(−B·|g|²/4)."""
+        return np.exp(-self.B * g_magnitude ** 2 / 4.0)
 
     def rms_displacement(self) -> float:
-        """σ_u = sqrt(B / 8π²)  in Å."""
+        """RMS displacement along one axis, σ_u = sqrt(B / 8π²), in Å."""
         return np.sqrt(self.B / (8.0 * np.pi ** 2))
 
 
-# ── Classical frozen-phonon helper ────────────────────────────────────────────
+# ── Checks on displaced potentials ────────────────────────────────────────────
 
-def apply_frozen_phonon_to_potential(
-    V: np.ndarray,
-    dw: DebyeWaller,
-    n_configs: int = 16,
-    rng_seed: int = 42,
-) -> List[np.ndarray]:
+def as_phonon_potentials(potentials, n_configs: Optional[int] = None) -> np.ndarray:
     """
-    Generate n_configs frozen-phonon displaced potentials (classical).
+    Check an array of projected potentials, one per frozen-phonon configuration.
 
-    Each config adds a Gaussian noise field with σ_V = σ_u × 80 V.
+    Displacing atoms needs the atom positions, so a single potential V is not enough.
+    ``quscope.frozen_phonon.displaced_potentials(atoms, ...)`` makes suitable arrays.
     """
-    rng = np.random.default_rng(rng_seed)
-    sigma_v = dw.rms_displacement() * 80.0
-    return [V + rng.normal(0.0, sigma_v, V.shape) for _ in range(n_configs)]
+    potentials = np.asarray(potentials, dtype=float)
+    if potentials.ndim != 3:
+        raise ValueError(
+            "expected potentials of displaced atoms with shape (configurations, N, N); "
+            "see quscope.frozen_phonon.displaced_potentials"
+        )
+    if n_configs is not None and len(potentials) != n_configs:
+        raise ValueError(f"expected {n_configs} configurations, got {len(potentials)}")
+    return potentials
 
 
 # ── Approach 1: Quantum Thermal Phase Channel (QTPC) ─────────────────────────
@@ -128,6 +132,11 @@ class QuantumThermalPhaseChannel:
     DW(k)·ψ_k — mathematically identical to the classical operation — and
     the ancilla-|1⟩ branch carries the complementary thermal-diffuse
     component √(1−DW²)·ψ_k.
+
+    The total diffuse intensity follows from the attenuation, but not its distribution: the
+    channel leaves it at the Bragg positions, while displaced atoms scatter it between them.
+    Use QuantumPhononSuperposition or quscope.frozen_phonon for diffuse patterns. One factor
+    for the whole wave also assumes equal vibration amplitudes and weak, single-slice scattering.
 
     Circuit (n_q electron qubits + 1 ancilla):
         |ψ_0⟩ = exp(iσV)|flat⟩ → QFT → UC-RY(2·arccos DW) → IQFT
@@ -255,7 +264,8 @@ class QuantumPhononSuperposition:
     """
     Approach 2 — Quantum Phonon Superposition.
 
-    For phonon config ci (ci = 1..2^n_ph - 1), the displacement is
+    The caller supplies the projected potential V_ci of displaced atoms for each of the
+    2^n_ph configurations. V_0 is prepared first; for ci ≥ 1 the phase exp(iσ(V_ci − V_0)) is
         controlled on all n_ph phonon qubits being in state |ci⟩_ph.
         This is implemented as:
             - X-flip qubit b if bit b of ci is 0  (to convert |ci⟩→|1…1⟩)
@@ -264,7 +274,8 @@ class QuantumPhononSuperposition:
  
         Result: each phonon config occupies an orthogonal subspace of
         the phonon register, giving the intended thermal superposition:
-            |Ψ⟩ = Σ_{ci=0}^{N_ph-1} |ci⟩_ph ⊗ exp(iσ(V+δV_ci))|ψ₀⟩_el
+            |Ψ⟩ = Σ_{ci=0}^{N_ph-1} |ci⟩_ph ⊗ exp(iσV_ci)|ψ₀⟩_el
+        Tracing out the phonon register gives the frozen-phonon average over the configurations.
     """
     MAX_SV_QUBITS = 16  # n_ph + n_q ≤ 16
 
@@ -286,17 +297,13 @@ class QuantumPhononSuperposition:
         self.n_ph = n_phonon_qubits
         self.N_ph = 2 ** n_phonon_qubits  # number of phonon configs
 
-    def _phonon_delta(self, seed: int, V: np.ndarray) -> np.ndarray:
-        """δV_i = V_i − V  (displacement field for config i)."""
-        rng = np.random.default_rng(seed)
-        return rng.normal(0.0, self.dw.rms_displacement() * 80.0, V.shape)
-
-    def build_circuit(self, V: np.ndarray) -> QuantumCircuit:
+    def build_circuit(self, potentials: np.ndarray) -> QuantumCircuit:
         """
-        Build QPS circuit.
+        Build QPS circuit from potentials of shape (2^n_ph, N, N) in V·Å.
 
         Qubit layout: phonon[0..n_ph-1] | electron[n_ph..n_ph+n_q-1]
         """
+        potentials = as_phonon_potentials(potentials, self.N_ph)
         n_q, n_ph = self.n_q, self.n_ph
         n_total = n_ph + n_q
         qc = QuantumCircuit(n_total, name="QPS")
@@ -305,8 +312,8 @@ class QuantumPhononSuperposition:
         for i in range(n_ph):
             qc.h(i)
 
-        # Electron register: base exit wave exp(iσV)|flat⟩
-        psi0 = np.exp(1j * self.sigma * V).flatten()
+        # Electron register: exit wave of configuration 0, exp(iσV_0)|flat⟩
+        psi0 = np.exp(1j * self.sigma * potentials[0]).flatten()
         norm = np.linalg.norm(psi0)
         psi0 = psi0 / (norm + 1e-20)
         qc.initialize(psi0.tolist(), range(n_ph, n_ph + n_q))
@@ -315,7 +322,7 @@ class QuantumPhononSuperposition:
         # For config ci, flip qubits where bit is 0, apply n_ph-ctrl gate, flip back.
         n_configs_circuit = min(self.N_ph, 2 ** n_ph)
         for ci in range(1, n_configs_circuit):
-            delta_phi = self.sigma * self._phonon_delta(ci * 137, V)
+            delta_phi = self.sigma * (potentials[ci] - potentials[0])
             phase_diag = np.exp(1j * delta_phi).flatten()
  
             # Pad to 2^n_q
@@ -344,54 +351,43 @@ class QuantumPhononSuperposition:
 
         return qc
 
-    def simulate(self, V: np.ndarray) -> Dict:
+    def simulate(self, potentials: np.ndarray) -> Dict:
         """
-        Run QPS simulation via Statevector → partial trace over phonon register.
+        Run QPS simulation via Statevector and trace out the phonon register.
 
-        Returns thermal average intensity from the reduced electron density matrix.
+        Intensities are diffraction patterns (fftshifted), as fractions of the incident beam:
+        I_thermal is the average over configurations, I_elastic the pattern of the averaged
+        wave, and I_tds their difference, which cannot be negative.
         """
+        potentials = as_phonon_potentials(potentials, self.N_ph)
         N = self.N
         n_q, n_ph = self.n_q, self.n_ph
         n_total = n_ph + n_q
-        qc = self.build_circuit(V)
+        qc = self.build_circuit(potentials)
         fully_quantum = n_total <= self.MAX_SV_QUBITS
 
         if fully_quantum:
             # Run Statevector on the full (phonon + electron) system
             sv = Statevector.from_instruction(qc)
 
-            # Partial trace over phonon qubits (indices 0..n_ph-1 in Qiskit ordering)
-            # In Qiskit little-endian: qubit 0 = tensor factor 0
-            rho_full = DensityMatrix(sv)
-            # Trace out phonon qubits (first n_ph qubits)
-            rho_el = partial_trace_ancilla(rho_full, list(range(n_ph)))
-
-            # Thermal intensity = diagonal of reduced DM in real-space basis
-            diag = np.real(np.diag(rho_el.data))
-            diag = np.clip(diag, 0.0, None)
-            I_thermal = diag.reshape(N, N)
-            
-            psi_el = np.exp(1j * self.sigma * V) / N
-            I_elastic = np.abs(np.fft.fftshift(np.fft.fft2(psi_el))) ** 2
-            I_tds = I_thermal - I_elastic / (I_elastic.max() + 1e-20) * I_thermal.max()
+            # Phonon qubits are the lowest, so the last axis is the configuration.
+            # Each branch carries the probability 1/N_ph.
+            waves = np.moveaxis(sv.data.reshape(N, N, self.N_ph), -1, 0)
+            waves = waves * np.sqrt(self.N_ph)
         else:
             # Classical frozen-phonon average (mathematically equivalent)
-            n_use = min(self.N_ph, 16)
-            I_thermal = np.zeros((N, N))
-            for i in range(n_use):
-                dV = self._phonon_delta(i * 137, V)
-                psi = np.exp(1j * self.sigma * (V + dV)) / N
-                I_thermal += np.abs(np.fft.fftshift(np.fft.fft2(psi.reshape(N, N)))) ** 2
-            I_thermal /= n_use
-            psi_el = np.exp(1j * self.sigma * V) / N
-            I_elastic = np.abs(np.fft.fftshift(np.fft.fft2(psi_el))) ** 2
-            I_tds = I_thermal - I_elastic
- 
-        safe_max = lambda a: a / (a.max() + 1e-20)
+            waves = np.exp(1j * self.sigma * potentials) / N
+
+        # Reciprocal space: summing |ψ|² over the phonon register is the partial trace.
+        waves_k = np.fft.fftshift(np.fft.fft2(waves, norm="ortho"), axes=(-2, -1))
+        I_thermal = np.mean(np.abs(waves_k) ** 2, axis=0)
+        I_elastic = np.abs(waves_k.mean(axis=0)) ** 2
+        I_tds = np.clip(I_thermal - I_elastic, 0.0, None)
+
         return {
-            "I_thermal":  safe_max(I_thermal),
-            "I_elastic":  safe_max(I_elastic),
-            "I_tds":      I_tds / (abs(I_tds).max() + 1e-20),
+            "I_thermal":  I_thermal,
+            "I_elastic":  I_elastic,
+            "I_tds":      I_tds,
             "circuit":    qc,
             "metrics": {
                 "n_qubits_total":    n_ph + n_q,

@@ -13,8 +13,7 @@ Key Innovation:
 
 This enables:
 1. Direct phase retrieval (solve the phase problem)
-2. Beyond-classical information extraction
-3. Quantum-enhanced microscopy
+2. Comparison of the complex wave with the recorded intensities
 
 Author: QuScope Team
 Date: October 7, 2025
@@ -320,8 +319,8 @@ class QuantumTomography:
         """
         Perform quantum tomography to reconstruct wave function.
 
-        This demonstrates the key quantum advantage: access to full
-        complex wave function, not just intensity.
+        The simulated wave is complex, while an image records only its intensity.
+        A classical simulation holds the same complex wave.
 
         Args:
             atoms: Sample structure
@@ -341,21 +340,18 @@ class QuantumTomography:
         if verbose:
             print(f"Measurements: {n_defocus} defocus values")
 
-        # Compare quantum vs classical information content
+        # Array sizes of the complex wave and of the recorded intensity
         quantum_info = self._calculate_quantum_information()
         classical_info = self._calculate_classical_information()
 
         if verbose:
-            print(f"\nINFORMATION CONTENT:")
-            print(f"  Classical (intensity only):")
+            print(f"\nARRAY SIZES:")
+            print(f"  Recorded intensity:")
             print(f"    Real values: {classical_info['n_real']}")
             print(f"    Bits: {classical_info['bits']:.2e}")
-            print(f"\n  Quantum (full wave function):")
+            print(f"\n  Simulated complex wave:")
             print(f"    Complex values: {quantum_info['n_complex']}")
             print(f"    Bits: {quantum_info['bits']:.2e}")
-            print(
-                f"\n  Quantum advantage factor: {quantum_info['bits'] / classical_info['bits']:.2f}×"
-            )
 
         # Phase retrieval quality
         phase_quality = self._assess_phase_retrieval()
@@ -373,7 +369,6 @@ class QuantumTomography:
             "n_measurements": n_defocus,
             "quantum_info": quantum_info,
             "classical_info": classical_info,
-            "quantum_advantage": quantum_info["bits"] / classical_info["bits"],
             "phase_quality": phase_quality,
             "quantum_waves": self.quantum_waves,
             "classical_intensities": self.classical_intensities,
@@ -383,10 +378,10 @@ class QuantumTomography:
 
     def _calculate_quantum_information(self) -> Dict:
         """
-        Calculate information content in quantum wave function.
+        Array size of the simulated complex wave ψ(x,y) = A(x,y) exp(iφ(x,y)).
 
-        Quantum computer stores: ψ(x,y) = A(x,y) exp(iφ(x,y))
-        Both amplitude AND phase at each pixel.
+        These numbers are not available from one run of a quantum circuit, which
+        returns a single measured pixel.
 
         Returns:
             Dictionary with information metrics
@@ -409,10 +404,7 @@ class QuantumTomography:
 
     def _calculate_classical_information(self) -> Dict:
         """
-        Calculate information content in classical intensity measurement.
-
-        Classical TEM measures: I(x,y) = |ψ(x,y)|²
-        Only intensity at each pixel (phase is lost).
+        Array size of a recorded image I(x,y) = |ψ(x,y)|², without the phase.
 
         Returns:
             Dictionary with information metrics
@@ -462,8 +454,8 @@ class QuantumTomography:
 
         Shows:
         1. Defocus series (intensity evolution)
-        2. Phase evolution (quantum advantage)
-        3. Information content comparison
+        2. Phase evolution
+        3. Values stored per wave and per image
         4. Phase retrieval quality
 
         Args:
@@ -495,7 +487,7 @@ class QuantumTomography:
             ax.set_ylabel("y (pixels)")
             plt.colorbar(im, ax=ax, fraction=0.046)
 
-        # Row 2: Phase evolution (quantum advantage!)
+        # Row 2: Phase evolution
         print(f"  Plotting phase evolution...")
         for i in range(min(4, n_defocus)):
             ax = fig.add_subplot(gs[1, i])
@@ -512,21 +504,20 @@ class QuantumTomography:
             ax.set_ylabel("y (pixels)")
             plt.colorbar(im, ax=ax, fraction=0.046, label="Phase (rad)")
 
-        # Row 3: Information content comparison
-        print(f"  Plotting information content...")
+        # Row 3: Array sizes
+        print(f"  Plotting array sizes...")
         ax1 = fig.add_subplot(gs[2, :2])
 
-        # Bar chart: Classical vs Quantum
-        info_types = ["Classical\n(Intensity only)", "Quantum\n(Full wave function)"]
+        info_types = ["Recorded intensity", "Simulated complex wave"]
         bits = [results["classical_info"]["bits"], results["quantum_info"]["bits"]]
         colors = ["steelblue", "orange"]
 
         bars = ax1.bar(
             info_types, bits, color=colors, alpha=0.7, edgecolor="black", linewidth=2
         )
-        ax1.set_ylabel("Information Content (bits)", fontsize=12, fontweight="bold")
+        ax1.set_ylabel("Array size (bits)", fontsize=12, fontweight="bold")
         ax1.set_title(
-            "(a) Information Content: Classical vs Quantum",
+            "(a) Array sizes",
             fontsize=13,
             fontweight="bold",
         )
@@ -544,20 +535,6 @@ class QuantumTomography:
                 fontweight="bold",
                 fontsize=11,
             )
-
-        # Quantum advantage factor
-        advantage = results["quantum_advantage"]
-        ax1.text(
-            0.5,
-            0.95,
-            f"Quantum Advantage: {advantage:.1f}× more information",
-            transform=ax1.transAxes,
-            ha="center",
-            va="top",
-            bbox=dict(boxstyle="round", facecolor="gold", alpha=0.5),
-            fontsize=12,
-            fontweight="bold",
-        )
 
         # Row 3: Phase retrieval quality
         ax2 = fig.add_subplot(gs[2, 2:])
@@ -665,8 +642,7 @@ class QuantumTomography:
         # Main title
         fig.suptitle(
             f"Quantum Tomography for Electron Microscopy\n"
-            + f'{results["n_measurements"]} defocus measurements at {self.voltage_kv} kV\n'
-            + f"Quantum Advantage: {advantage:.1f}× more information than classical TEM",
+            + f'{results["n_measurements"]} defocus measurements at {self.voltage_kv} kV',
             fontsize=15,
             fontweight="bold",
         )

@@ -13,6 +13,13 @@ STEM fixes found while validating the quantum STEM pipelines against abTEM on Sr
 
 ### Added
 - `MoSe2` material (`get_material("mose2")`): 2H MoSe2 with a = 3.29 A and a Se-Se distance of 3.33 A.
+- `quscope.frozen_phonon`: the thermal average of an annular-detector signal to a requested tolerance
+  (`estimate_mean`), for plane-wave illumination and orthogonal cells. It combines a quadratic control variate
+  with multilevel Monte Carlo over grids, and is ported from QuScope Bench. Also: displacements of atoms with
+  an RMS per element, correlated motion, adjoint gradients, batched runs with CuPy, and slice potentials of
+  displaced atoms for `QuantumMultisliceCircuit`.
+- `quscope.frozen_phonon.compare_quantum`: the cost of an estimate beside a lower bound on the circuit calls needed to
+  read the same average through a detector flag, and the cost per call above which a quantum computer cannot win.
 
 ### Changed (breaking)
 - Python >= 3.11 (was 3.9). abTEM requires it and now provides the atomic potentials; 3.9 is end-of-life and 3.10 reaches it in October 2026.
@@ -26,13 +33,30 @@ STEM fixes found while validating the quantum STEM pipelines against abTEM on Sr
   is gone. Potentials are in V*Angstrom (the old per-element `ELEMENT_SCALE` factors are gone).
 - `Material.get_projected_potential(..., parametrization=None)`; materials carry a `parametrization` attribute.
 
+- `QuantumPhononSuperposition.build_circuit` / `simulate` take the projected potentials of displaced atoms, shape
+  `(2**n_phonon_qubits, N, N)`, instead of one potential. Intensities are fractions of the incident beam.
+- `simulate_kikuchi(use_quantum_phonon=False)` needs `phonon_potentials`; `n_phonon_configs` and `rng_seed` are gone,
+  also from `simulate_ebsd`.
+
 ### Removed
+- The "quantum advantage" factors: the `quantum_advantage` entry and figure labels of `QuantumTomography` (always 2, the
+  size of a complex array over a real one) and the "Exponential advantage" printed by `QuantumWaveEncoder` (1 for any
+  power-of-two grid). Neither measured a speedup. Use `quscope.frozen_phonon.compare_quantum` for a detector signal.
+- `quantum_frozen_phonon.apply_frozen_phonon_to_potential`: it added noise to every pixel instead of moving atoms.
+  Use `quscope.frozen_phonon.displaced_potentials`.
 - `quscope.ctem.KirklandPotential`, `quscope.utils.kirkland` (`KirklandPotential`,
   `KIRKLAND_SCATTERING_FACTOR`), `kirkland.json`, the hand-typed `AtomicScatteringParams` /
   `SCATTERING_PARAMS` tables and `Material.get_scattering_params`, and the copy of the formula in
   `MultisliceSimulator`.
 
 ### Fixed
+- `DebyeWaller.factor` returned the factor for intensities, exp(-B g^2 / 2), but was applied to wave amplitudes. It
+  is now exp(-B g^2 / 4). `QuantumThermalPhaseChannel`, `QuantumLindbladChannel`, `simulate_kikuchi` and
+  `simulate_ebsd` change with it.
+- `QuantumPhononSuperposition`: the thermal intensity was taken in real space, where a phase object is uniform, and
+  compared with a diffraction pattern. Both are now diffraction patterns.
+- `simulate_kikuchi`: the diffuse intensity is now |psi_k|^2 (1 - DW^2), or the variance of the wave over displaced
+  configurations.
 - Atomic potentials were 1.2 to 1.9 times larger than abTEM's Kirkland potentials for every element, with a
   different shape: the prefactor was a bare 14.4 instead of 4 pi^2 a0 e (the Bohr radius a0 was missing) and
   the Gaussian terms used the 3D form. Other constants were tuned to compensate, which is why the following

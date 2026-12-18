@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
 STEM fixes found while validating the quantum STEM pipelines against abTEM on SrTiO3 [001]
 (HAADF, ADF, ABF, BF and iDPC agree with abTEM to a correlation of 0.997-0.9994; see
 `examples-applications`).
@@ -81,6 +83,8 @@ STEM fixes found while validating the quantum STEM pipelines against abTEM on Sr
   metadata and description instead of the actual slice count.
 
 ## [0.2.1] - 2026-10-09
+
+Not published on its own; first released as part of 0.3.0.
 
 Physics fixes found while building the sister project [ptyqo](https://github.com/QuScope/ptyqo)
 (quantum electron ptychography) on QuScope. Reference values: Kirkland, *Advanced Computing in

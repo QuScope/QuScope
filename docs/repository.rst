@@ -17,7 +17,7 @@ Branches
      - What it has
      - Use it for
    * - ``main``
-     - The released v0.2 package (v0.2.1 fixes included): four validated pipelines (CTEM WPOA,
+     - The released v0.3 package (v0.2.1 fixes included): four validated pipelines (CTEM WPOA,
        CTEM multislice, STEM WPOA, STEM multislice). This site is built from
        ``main``. No top-level ``notebooks/`` directory — only
        ``docs/notebooks/`` (pre-rendered, needed for this documentation

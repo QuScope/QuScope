@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### 0.4.0.dev0
+## [0.4.0] - 2026-12-26
 
 - Removed (breaking) `simulate_nbd`, `simulate_kikuchi` and `simulate_ebsd` from
   `quscope.quantum_ctem.quantum_diffraction`. `simulate_saed`, `simulate_cbed`

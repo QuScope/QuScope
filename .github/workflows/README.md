@@ -20,7 +20,7 @@ An explicit manual run uses the repository API token. Published releases use
 
 ### `tests.yml` - Continuous Integration
 - **Purpose**: Runs tests and checks on every push and pull request
-- **Trigger**: Push to main/develop/dev-eels branches, PRs to main
+- **Trigger**: Push to main/dev branches, PRs to main
 - **Features**:
   - Tests across Python 3.11-3.12
   - Linting with flake8

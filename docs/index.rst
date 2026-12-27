@@ -12,7 +12,7 @@ grating, Fresnel propagation, objective lens) is a diagonal unitary conjugated
 by quantum Fourier transforms — validated against classical reference
 implementations to unit fidelity.
 
-The 0.4 development series adds :doc:`eels` to CTEM, STEM, diffraction and
+Version 0.4 adds :doc:`eels` to CTEM, STEM, diffraction and
 frozen-phonon simulation. New to the project? Start with
 :doc:`quickstart`, or see :doc:`repository` for a map of the branches, related
 repositories, and package layout.

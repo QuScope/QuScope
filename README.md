@@ -1,4 +1,4 @@
-# QuScope v0.4.0.dev0 · Quantum Algorithms for Electron Microscopy
+# QuScope v0.4.0 · Quantum Algorithms for Electron Microscopy
 
 [![PyPI version](https://badge.fury.io/py/quscope.svg)](https://badge.fury.io/py/quscope)
 [![Documentation Status](https://readthedocs.org/projects/quscope/badge/?version=latest)](https://quscope.readthedocs.io/en/latest/?badge=latest)
@@ -8,14 +8,14 @@
 
 **QuScope** is a Python package for applying quantum computing algorithms to Transmission Electron Microscopy (TEM) simulation. Built on Qiskit, it expresses the TEM image-formation pipeline as quantum circuits — the electron wavefunction is amplitude-encoded on qubits, and every optical element (phase grating, Fresnel propagation, objective lens) is a diagonal unitary conjugated by quantum Fourier transforms — validated against classical reference implementations to unit fidelity.
 
-The 0.4 development series adds electron spectroscopy to CTEM, STEM, diffraction
+Version 0.4 adds electron spectroscopy to CTEM, STEM, diffraction
 and frozen-phonon simulation. Browse the [notebooks by feature](notebooks/README.md).
 
-**In development · Quantum electron spectroscopy.** [EELS](docs/eels.md)
+**New in 0.4 · Quantum electron spectroscopy.** [EELS](docs/eels.md)
 produces a single loss spectrum or a momentum-resolved map. Reuse one set of occupation
 measurements to resolve spin contributions and check which spatial fluctuations a
 state preparation misses. Try the [four-site notebook](notebooks/12_quantum_eels.ipynb)
-with an editable install of this checkout.
+from a checkout of this repository.
 
 **Developed by** [Sean D. Lam](https://arxiv.org/search/quant-ph?searchtype=author&query=Lam,+S+D) and [Roberto dos Reis](https://arxiv.org/search/quant-ph?searchtype=author&query=Reis,+R+d) · Northwestern University
 
@@ -113,7 +113,7 @@ positive-loss reference, finite momentum acceptance and experimental limits.
 
 ### Roadmap
 
-**v0.4.** Validate the correlated-electron EELS workflow across local simulation
+**Next.** Validate the correlated-electron EELS workflow across local simulation
 and IBM Quantum execution. Finite-momentum molecular operators, the hBN
 benchmark and spatially resolved loss projections remain experimental.
 

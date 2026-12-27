@@ -2,7 +2,7 @@
 
 Use `EELS` for a single spectrum of intensity versus energy loss. Use `MomentumEELS`
 to see how that spectrum varies with momentum. Both use the same measurements.
-This development module uses small, open, half-filled chains. Install this checkout
+This module uses small, open, half-filled chains. Install a checkout
 with `pip install -e '.[viz]'` to run `notebooks/12_quantum_eels.ipynb`.
 
 `quscope.eels` holds the chain workflow: `EELS`, `MomentumEELS`, `HubbardChain`,

@@ -14,7 +14,7 @@ and frozen-phonon simulation. Browse the [notebooks by feature](notebooks/README
 **In development · Quantum electron spectroscopy.** [EELS](docs/eels.md)
 produces a single loss spectrum or a momentum-resolved map. Reuse one set of occupation
 measurements to resolve spin contributions and check which spatial fluctuations a
-state preparation misses. Try the [four-site notebook](notebooks/14_quantum_eels.ipynb)
+state preparation misses. Try the [four-site notebook](notebooks/12_quantum_eels.ipynb)
 with an editable install of this checkout.
 
 **Developed by** [Sean D. Lam](https://arxiv.org/search/quant-ph?searchtype=author&query=Lam,+S+D) and [Roberto dos Reis](https://arxiv.org/search/quant-ph?searchtype=author&query=Reis,+R+d) · Northwestern University

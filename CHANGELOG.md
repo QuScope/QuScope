@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 0.4.0.dev0
 
+- Removed (breaking) `simulate_nbd`, `simulate_kikuchi` and `simulate_ebsd` from
+  `quscope.quantum_ctem.quantum_diffraction`. `simulate_saed`, `simulate_cbed`
+  and `simulate_wpoa` stay.
+- Removed the notebooks on quantum diffraction, advanced quantum TEM and the
+  development scratchpad. The Bloch-wave notebook no longer has Kikuchi or EBSD
+  sections and is now `11_bloch_wave`; the EELS notebook is now
+  `12_quantum_eels`.
 - Added `quscope.eels.experimental.workflows`: `visibility_report`, `ScanLog`,
   `scan_outcome`, `check_summary`, `thermal_change_report` and a `Provenance`
   record, plus `examples/eels_scan_replay.py`, `eels_directional.py`,

@@ -3,7 +3,7 @@ Notebook gallery
 
 These pages render the notebooks from the checkout’s ``notebooks/`` directory.
 The numbered tutorials follow the simulation workflow. Lettered entries are
-optional examples. Notebook 13a preserves the development experiments.
+optional examples.
 
 Setup and materials
 -------------------
@@ -56,26 +56,17 @@ Multislice and STEM
    Scan a focused probe and compare detector channels.
 
 
-Diffraction and thermal scattering
-----------------------------------
+Dynamical diffraction
+---------------------
 
-:doc:`11 · Quantum diffraction <notebooks/11_quantum_diffraction>`
-   Compare selected-area, convergent-beam and nanobeam patterns.
-
-:doc:`12 · Bloch waves and frozen phonons <notebooks/12_bloch_wave_and_frozen_phonon>`
-   Explore dynamical diffraction and thermal diffuse scattering.
-
-:doc:`13 · Advanced quantum TEM <notebooks/13_advanced_quantum_tem>`
-   Combine thermal models, phase estimation, diffraction and STEM.
-
-:doc:`13a · Quantum TEM development <notebooks/13a_quantum_tem_development>`
-   Research scratchpad with experimental implementations and figure generation.
+:doc:`11 · Bloch waves <notebooks/11_bloch_wave>`
+   Compute a dynamical CTEM image and SAED and CBED patterns.
 
 
 Electron spectroscopy
 ---------------------
 
-:doc:`14 · Quantum EELS <notebooks/14_quantum_eels>`
+:doc:`12 · Quantum EELS <notebooks/12_quantum_eels>`
    Collect a loss spectrum and resolve momentum, spin and spatial correlations.
 
 .. toctree::
@@ -96,8 +87,5 @@ Electron spectroscopy
    notebooks/08_multislice_circuit
    notebooks/09_si3n4_multislice
    notebooks/10_quantum_stem
-   notebooks/11_quantum_diffraction
-   notebooks/12_bloch_wave_and_frozen_phonon
-   notebooks/13_advanced_quantum_tem
-   notebooks/13a_quantum_tem_development
-   notebooks/14_quantum_eels
+   notebooks/11_bloch_wave
+   notebooks/12_quantum_eels

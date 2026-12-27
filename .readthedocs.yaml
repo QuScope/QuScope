@@ -1,42 +1,41 @@
-# Read the Docs configuration file for QuScope
-# See https://docs.readthedocs.io/en/stable/config-file/v2.html for details
+# Read the Docs configuration for QuScope
+# https://docs.readthedocs.io/en/stable/config-file/v2.html
 
 version: 2
 
-# Build documentation in the docs/ directory with Sphinx
+build:
+  os: ubuntu-22.04
+  tools:
+    python: "3.11"
+  apt_packages:
+    - pandoc
+  jobs:
+    post_checkout:
+      # The notebooks are stored with Git LFS, which the build image does not have.
+      # https://docs.readthedocs.io/en/stable/build-customization.html#support-git-lfs-large-file-storage
+      - wget -q https://github.com/git-lfs/git-lfs/releases/download/v3.1.4/git-lfs-linux-amd64-v3.1.4.tar.gz
+      - tar xzf git-lfs-linux-amd64-v3.1.4.tar.gz git-lfs
+      - git config filter.lfs.process "`pwd`/git-lfs filter-process"
+      - git config filter.lfs.smudge "`pwd`/git-lfs smudge -- %f"
+      - git config filter.lfs.clean "`pwd`/git-lfs clean -- %f"
+      - ./git-lfs install
+      - ./git-lfs fetch --include="notebooks/*.ipynb"
+      - ./git-lfs checkout
+    post_install:
+      # Syntax highlighting of notebook cells.
+      - pip install ipython
+
 sphinx:
   configuration: docs/conf.py
   fail_on_warning: false
 
-# Optionally build your docs in additional formats such as PDF and ePub
-formats:
-  - pdf
-  - epub
-
-# Set the Python environment
 python:
   install:
-    - requirements: docs/requirements.txt
     - method: pip
       path: .
       extra_requirements:
         - docs
 
-# Build settings
-build:
-  os: ubuntu-22.04
-  tools:
-    python: "3.11"
-  jobs:
-    pre_create_environment:
-      # Install system dependencies if needed
-      - echo "Setting up QuScope documentation build environment"
-    
-    post_checkout:
-      # Commands run after git checkout
-      - git submodule update --init --recursive
-      - git lfs pull --include="notebooks/*.ipynb"
-    
-    pre_build:
-      # Commands run before building docs
-      - echo "Building QuScope documentation"
+formats:
+  - pdf
+  - epub

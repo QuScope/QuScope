@@ -2,24 +2,20 @@
 Quantum Electron Diffraction Pattern Simulation
 ================================================
 
-Implements six diffraction modes, all backed by TRUE quantum circuits
-(Qiskit Statevector / DiagonalGate / QFT) where feasible:
+Three diffraction modes, backed by quantum circuits (Qiskit Statevector /
+DiagonalGate / QFT) where feasible:
 
   SAED    — Selected-Area Electron Diffraction
               Engine: Bloch wave (dynamical) OR WPOA quantum circuit
   CBED    — Convergent-Beam Electron Diffraction
               Engine: focused probe × Bloch wave exit wave
-  Kikuchi — Kikuchi line contrast (thermal diffuse scattering)
-              Engine: quantum frozen-phonon ensemble (QTPC / QPS)
-  nBD     — Nano-Beam Diffraction
-              Engine: quantum multislice (DiagonalGate + QFT per slice)
-  EBSD    — Electron Backscatter Diffraction
-              Engine: Kikuchi + Bloch wave modulation, tilted geometry
   WPOA    — Weak Phase Object Approximation
               Engine: single quantum DiagonalGate circuit
 
-All six functions return a consistent dict with 'pattern', 'log_pattern',
-'psi_exit' (where applicable), 'KX', 'KY', and 'metrics'.
+Each function returns a dict with 'pattern', 'log_pattern', 'psi_exit'
+(where applicable), 'KX', 'KY' and 'metrics'.
+
+Nano-beam diffraction, Kikuchi and EBSD patterns were removed in 0.4.0.
 
 References
 ----------
@@ -30,23 +26,17 @@ References
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 import numpy as np
-from scipy.ndimage import gaussian_filter, zoom
 
 from qiskit import QuantumCircuit
-from qiskit.circuit.library import DiagonalGate, QFTGate
+from qiskit.circuit.library import DiagonalGate
 from qiskit.quantum_info import Statevector
 
 from quscope.quantum_ctem.quantum_ctem_circuit import (
     relativistic_wavelength,
     interaction_constant,
-)
-from quscope.quantum_ctem.quantum_frozen_phonon import (
-    DebyeWaller,
-    as_phonon_potentials,
-    QuantumThermalPhaseChannel,
 )
 from quscope.quantum_ctem.quantum_bloch_wave import (
     ClassicalBlochWave,
@@ -257,257 +247,7 @@ def simulate_cbed(
     }
 
 
-# ── 3. Kikuchi — thermal diffuse scattering ───────────────────────────────────
-
-def simulate_kikuchi(
-    V: np.ndarray,
-    pixel_size: float,
-    voltage: float,
-    dw: Optional[DebyeWaller] = None,
-    use_quantum_phonon: bool = True,
-    phonon_potentials: Optional[np.ndarray] = None,
-) -> Dict:
-    """
-    Kikuchi line pattern via quantum frozen-phonon ensemble.
-
-    Physics:
-    - The Debye-Waller factor attenuates the elastic wave; the remainder is diffuse (TDS).
-    - From displaced configurations, TDS = mean of |ψ_k|² minus |mean of ψ_k|².
-    - Kikuchi contrast = gradient of the TDS intensity (excess / deficit bands).
-
-    Engine:
-      use_quantum_phonon=True  → QuantumThermalPhaseChannel (QTPC circuit)
-      use_quantum_phonon=False → classical average over ``phonon_potentials``, the projected
-        potentials of displaced atoms with shape (configurations, N, N), for example from
-        ``quscope.frozen_phonon.displaced_potentials``. ``V`` and ``dw`` are not used.
-    """
-    if dw is None:
-        dw = DebyeWaller(0.5)
-
-    N = V.shape[0]
-    lam = relativistic_wavelength(voltage)
-    sigma = interaction_constant(voltage, lam)
-    KX_s, KY_s = _k_grid_shifted(N, pixel_size)
-    n_phonon_configs = 0
-
-    if use_quantum_phonon:
-        # The ancilla-|1⟩ branch of QTPC is the diffuse wave: |ψ_k|²·(1 − DW²)
-        qtpc = QuantumThermalPhaseChannel(N, pixel_size, voltage, dw)
-        result = qtpc.simulate(V, n_dephasing_modes=min(8, N * N // 4))
-        I_tds_raw = np.abs(np.fft.fftshift(np.fft.fft2(result["psi_diffuse"]))) ** 2
-        method = f"QTPC quantum frozen phonon"
-        fully_quantum = result["metrics"]["fully_quantum"]
-    else:
-        # Classical accumulation
-        if phonon_potentials is None:
-            raise ValueError("the classical average needs phonon_potentials of displaced atoms")
-        configs = as_phonon_potentials(phonon_potentials)
-        n_phonon_configs = len(configs)
-        waves = np.fft.fft2(np.exp(1j * sigma * configs), norm="ortho") / N
-        I_tds_raw = np.mean(np.abs(waves) ** 2, axis=0) - np.abs(waves.mean(axis=0)) ** 2
-        I_tds_raw = np.fft.fftshift(np.clip(I_tds_raw, 0.0, None))
-        method = f"Classical frozen phonon ({n_phonon_configs} configs)"
-        fully_quantum = False
-
-    # Kikuchi contrast = signed gradient magnitude of TDS background
-    grad_x = np.gradient(gaussian_filter(I_tds_raw, sigma=N / 16.0), axis=1)
-    grad_y = np.gradient(gaussian_filter(I_tds_raw, sigma=N / 16.0), axis=0)
-    pattern = np.sqrt(grad_x**2 + grad_y**2)
-    scale = max(abs(pattern.max()), abs(pattern.min())) + 1e-12
-    pattern /= scale
-    log_pat = np.arcsinh(pattern * 5.0) / np.arcsinh(5.0)
-
-    return {
-        "pattern":          pattern,
-        "log_pattern":      log_pat,
-        "I_tds_raw":        I_tds_raw / (I_tds_raw.max() + 1e-20),
-        "KX": KX_s, "KY": KY_s,
-        "k_extent":         float(KX_s.max()),
-        "pixel_size":       pixel_size,
-        "wavelength":       lam,
-        "voltage":          voltage,
-        "dw_B":             dw.B,
-        "n_phonon_configs": n_phonon_configs,
-        "method":           method,
-        "mode":             "Kikuchi",
-        "metrics": {"fully_quantum": fully_quantum, "approach": method},
-    }
-
-
-# ── 4. nBD — Nano-Beam Diffraction ───────────────────────────────────────────
-
-def simulate_nbd(
-    V: np.ndarray,
-    pixel_size: float,
-    voltage: float,
-    convergence_mrad: float = 1.0,
-    probe_pos_frac: Tuple[float, float] = (0.5, 0.5),
-    n_slices: int = 1,
-    slice_thickness: float = 6.5,
-) -> Dict:
-    """
-    Nano-Beam Diffraction (nBD / μED).
-
-    Near-parallel beam (very small α) → sharp spots, no disc overlap.
-
-    Engine:
-      n_slices=1 → WPOA quantum circuit (one DiagonalGate)
-      n_slices>1 → quantum multislice (DiagonalGate + QFT per slice)
-    """
-    N = V.shape[0]
-    lam = relativistic_wavelength(voltage)
-    sigma = interaction_constant(voltage, lam)
-    ix = int(probe_pos_frac[0] * N)
-    iy = int(probe_pos_frac[1] * N)
-
-    probe = _focused_probe(N, pixel_size, lam, convergence_mrad,
-                           0.0, 0.0, position=(ix, iy))
-
-    n_q = 2 * int(np.log2(N))
-    if n_slices > 1 and n_q <= 14:
-        # Fully quantum multislice
-        from quscope.quantum_ctem.quantum_multislice_circuit import (
-            QuantumMultisliceParameters, QuantumMultisliceCircuit,
-        )
-        from quscope.quantum_ctem.quantum_ctem_circuit import QuantumCTEMParameters
-        params = QuantumMultisliceParameters(
-            acceleration_voltage=voltage,
-            grid_size=N,
-            pixel_size=pixel_size,
-            defocus=0.0,
-            cs=0.0,
-            slice_thickness=slice_thickness,
-        )
-        engine = QuantumMultisliceCircuit(params)
-        slice_pots = [V / n_slices] * n_slices
-        # Use probe as initial state (not plane wave)
-        probe_flat = probe.flatten()
-        probe_flat /= np.linalg.norm(probe_flat)
-        qc = QuantumCircuit(n_q, name="nBD_Multislice")
-        qc.initialize(probe_flat.tolist(), range(n_q))
-        prop_phase = engine.propagator_phase
-        prop_flat = np.exp(1j * prop_phase).flatten()
-        qft_x = QFTGate(n_q // 2)
-        for V_n in slice_pots:
-            grating = np.exp(1j * sigma * V_n).flatten()
-            qc.append(DiagonalGate(grating.tolist()), range(n_q))
-            qc.append(qft_x, range(n_q // 2))
-            qc.append(qft_x, range(n_q // 2, n_q))
-            qc.append(DiagonalGate(prop_flat.tolist()), range(n_q))
-            qc.append(qft_x.inverse(), range(n_q // 2))
-            qc.append(qft_x.inverse(), range(n_q // 2, n_q))
-        sv = Statevector.from_instruction(qc)
-        psi_exit = sv.data.reshape(N, N)
-        method = f"Quantum multislice ({n_slices} slices)"
-        fully_quantum = True
-    else:
-        psi_exit = _quantum_exit_wave(V, sigma, probe)
-        method = "WPOA quantum circuit (single slice)"
-        fully_quantum = n_q <= 14
-
-    I = _diffraction_pattern(psi_exit)
-    I /= I.max() + 1e-20
-    KX, KY = _k_grid_shifted(N, pixel_size)
-
-    return {
-        "pattern":          I,
-        "log_pattern":      np.log10(1.0 + I * 1e5),
-        "psi_exit":         psi_exit,
-        "KX": KX, "KY": KY,
-        "k_extent":         float(KX.max()),
-        "pixel_size":       pixel_size,
-        "wavelength":       lam,
-        "convergence_mrad": convergence_mrad,
-        "probe_position":   (ix, iy),
-        "voltage":          voltage,
-        "method":           method,
-        "mode":             "nBD",
-        "metrics": {"fully_quantum": fully_quantum, "approach": method},
-    }
-
-
-# ── 5. EBSD — Electron Backscatter Diffraction ───────────────────────────────
-
-def simulate_ebsd(
-    V: np.ndarray,
-    pixel_size: float,
-    voltage: float,
-    dw: Optional[DebyeWaller] = None,
-    cbw: Optional[ClassicalBlochWave] = None,
-    tilt_deg: float = 70.0,
-    use_quantum_phonon: bool = True,
-    phonon_potentials: Optional[np.ndarray] = None,
-) -> Dict:
-    """
-    Electron Backscatter Diffraction (EBSD).
-
-    Physical model:
-    - High-tilt geometry (≈70°) — backscattered electrons.
-    - Base pattern: Kikuchi pattern from quantum frozen phonon (QTPC).
-    - Modulation: Bloch wave structure factors at Bragg positions.
-    - Geometry: pattern foreshortened by cos(tilt) along tilt axis.
-    """
-    if dw is None:
-        dw = DebyeWaller(0.5)
-
-    kik = simulate_kikuchi(V, pixel_size, voltage, dw,
-                           use_quantum_phonon, phonon_potentials)
-    pattern = kik["pattern"].copy()
-    lam = kik["wavelength"]
-    fully_quantum = kik["metrics"]["fully_quantum"]
-
-    # Modulate with Bloch wave structure factors if available
-    bloch_label = "Kikuchi only"
-    if cbw is not None:
-        N = V.shape[0]
-        sf = cbw.bw.sf
-        KX_s, KY_s = _k_grid_shifted(N, pixel_size)
-        for (h, k) in cbw.bw.beams[:20]:
-            gx = h / sf.a
-            gy = k / sf.b_lat
-            g_mag = np.sqrt(gx ** 2 + gy ** 2)
-            if g_mag == 0:
-                continue
-            dist = np.sqrt((KX_s - gx) ** 2 + (KY_s - gy) ** 2)
-            mask = dist < (0.5 / (N * pixel_size))
-            if mask.any():
-                I_g = cbw.intensity(h, k, thickness=50.0)
-                pattern[mask] += I_g * 0.3
-        s = max(abs(pattern.max()), abs(pattern.min())) + 1e-12
-        pattern /= s
-        bloch_label = "Kikuchi + Bloch wave modulation"
-
-    # Foreshortening due to tilt geometry
-    tilt_rad = np.deg2rad(tilt_deg)
-    Ny, Nx = pattern.shape
-    pattern_tilted = zoom(pattern, (1.0, np.cos(tilt_rad)), order=1)
-    if pattern_tilted.shape[1] < Nx:
-        pad = Nx - pattern_tilted.shape[1]
-        pattern_tilted = np.pad(pattern_tilted, ((0, 0), (pad // 2, pad - pad // 2)))
-    elif pattern_tilted.shape[1] > Nx:
-        excess = pattern_tilted.shape[1] - Nx
-        pattern_tilted = pattern_tilted[:, excess // 2: Nx + excess // 2]
-
-    KX_s, KY_s = _k_grid_shifted(V.shape[0], pixel_size)
-    log_pat = np.arcsinh(pattern_tilted * 5.0) / np.arcsinh(5.0)
-
-    return {
-        "pattern":     pattern_tilted,
-        "log_pattern": log_pat,
-        "KX": KX_s, "KY": KY_s,
-        "k_extent":    float(KX_s.max()),
-        "pixel_size":  pixel_size,
-        "wavelength":  lam,
-        "voltage":     voltage,
-        "tilt_deg":    tilt_deg,
-        "dw_B":        dw.B,
-        "method":      bloch_label,
-        "mode":        "EBSD",
-        "metrics": {"fully_quantum": fully_quantum, "approach": bloch_label},
-    }
-
-
-# ── 6. WPOA — Weak Phase Object Approximation ─────────────────────────────────
+# ── 3. WPOA — Weak Phase Object Approximation ─────────────────────────────────
 
 def simulate_wpoa(
     V: np.ndarray,

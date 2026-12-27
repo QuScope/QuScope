@@ -1,11 +1,10 @@
-"""Regression tests for the physics of quantum_frozen_phonon and simulate_kikuchi."""
+"""Regression tests for the physics of quantum_frozen_phonon."""
 
 import numpy as np
 import pytest
 from ase import Atoms
 
 from quscope.frozen_phonon import Displacements, displaced_potentials
-from quscope.quantum_ctem.quantum_diffraction import simulate_kikuchi
 from quscope.quantum_ctem.quantum_frozen_phonon import (
     DebyeWaller,
     QuantumPhononSuperposition,
@@ -65,22 +64,3 @@ def test_a_single_potential_is_not_a_set_of_configurations(configurations):
         model.build_circuit(configurations[0])
     with pytest.raises(ValueError, match="expected 4"):
         model.build_circuit(configurations[:3])
-
-
-def test_kikuchi_engines(configurations):
-    quantum = simulate_kikuchi(configurations[0], 0.5, 200e3)
-    classical = simulate_kikuchi(
-        configurations[0],
-        0.5,
-        200e3,
-        use_quantum_phonon=False,
-        phonon_potentials=configurations,
-    )
-    for result in (quantum, classical):
-        assert np.isfinite(result["pattern"]).all()
-        assert result["I_tds_raw"].min() >= 0
-        # A rigid average position does not scatter diffusely into the direct beam.
-        assert result["I_tds_raw"][4, 4] < 0.1
-    assert classical["n_phonon_configs"] == 4
-    with pytest.raises(ValueError, match="phonon_potentials"):
-        simulate_kikuchi(configurations[0], 0.5, 200e3, use_quantum_phonon=False)

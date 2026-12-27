@@ -17,12 +17,12 @@ Branches
      - What it has
      - Use it for
    * - ``main``
-     - The stable release with CTEM, STEM, diffraction and frozen-phonon simulation.
-     - Install and use the released pipelines.
-   * - ``dev-eels``
-     - The 0.4 development series adds single-spectrum and momentum-resolved
-       :doc:`eels` and IBM Runtime execution.
-     - Try the development API and run the :doc:`notebooks`.
+     - The 0.4 release: CTEM, STEM, diffraction and frozen-phonon simulation, plus
+       single-spectrum and momentum-resolved :doc:`eels` and IBM Runtime execution.
+     - Install and use the released pipelines and run the :doc:`notebooks`.
+   * - ``dev``
+     - Work for the next release, merged into ``main`` through pull requests.
+     - Try changes before they are released.
 
 The numbered notebooks live in ``notebooks/``. Sphinx reads the same files
 through ``docs/notebooks``. Edit the source notebook once to update both views.

@@ -26,13 +26,10 @@ From the checkout root, install with `pip install -e ".[viz]"` and launch `jupyt
 - [09 · Si₃N₄ multislice](09_si3n4_multislice.ipynb): Compare with a classical reference. Hardware submission is optional.
 - [10 · Quantum STEM](10_quantum_stem.ipynb): Scan a focused probe and compare detector channels.
 
-## Diffraction and thermal scattering
+## Dynamical diffraction
 
-- [11 · Quantum diffraction](11_quantum_diffraction.ipynb): Compare selected-area, convergent-beam and nanobeam patterns.
-- [12 · Bloch waves and frozen phonons](12_bloch_wave_and_frozen_phonon.ipynb): Explore dynamical diffraction and thermal diffuse scattering.
-- [13 · Advanced quantum TEM](13_advanced_quantum_tem.ipynb): Combine thermal models, phase estimation, diffraction and STEM.
-- [13a · Quantum TEM development](13a_quantum_tem_development.ipynb): Research scratchpad with experimental implementations and figure generation.
+- [11 · Bloch waves](11_bloch_wave.ipynb): Compute a dynamical CTEM image and SAED and CBED patterns.
 
 ## Electron spectroscopy
 
-- [14 · Quantum EELS](14_quantum_eels.ipynb): Collect a loss spectrum and resolve momentum, spin and spatial correlations.
+- [12 · Quantum EELS](12_quantum_eels.ipynb): Collect a loss spectrum and resolve momentum, spin and spatial correlations.

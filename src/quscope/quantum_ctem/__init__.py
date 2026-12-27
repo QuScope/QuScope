@@ -24,7 +24,8 @@ Quick Start:
     >>> print(result.summary())
 
     >>> # Run on IBM hardware
-    >>> backend = get_backend("ibm", device_name="ibm_kyoto")
+    >>> backend = get_backend("ibm")
+    >>> workflow = MoS2Workflow(backend=backend, voltage=200e3)
     >>> result = workflow.run(nx=3, ny=2, grid_size=64, shots=4096)
 
 Architecture:
@@ -38,7 +39,8 @@ Core Classes:
     CTFCalculator          - Contrast transfer function implementation
 """
 
-__version__ = "0.2.0"
+from quscope import __version__ as __version__
+
 __author__ = "Roberto dos Reis, Sean D. Lam"
 
 # =============================================================================

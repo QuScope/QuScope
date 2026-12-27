@@ -4,7 +4,16 @@
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
 import os
+import shutil
 import sys
+import tomllib
+from pathlib import Path
+
+# Source distributions omit the checkout's directory symlink. Supply the
+# notebook gallery from the single copy shipped in the source archive.
+gallery = Path(__file__).resolve().parent / "notebooks"
+if not gallery.exists():
+    shutil.copytree(gallery.parent.parent / "notebooks", gallery)
 
 # Ensure src is on path for autodoc without installing package
 SRC_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src"))
@@ -17,8 +26,9 @@ project = 'QuScope'
 copyright = '2026, Roberto dos Reis and Sean D. Lam'
 author = 'Roberto dos Reis and Sean D. Lam'
 
-version = '0.3.0'
-release = '0.3.0'
+with (Path(__file__).resolve().parents[1] / 'pyproject.toml').open('rb') as metadata:
+    release = tomllib.load(metadata)['project']['version']
+version = '.'.join(release.split('.')[:2])
 
 # -- General configuration ---------------------------------------------------
 
@@ -83,6 +93,7 @@ exclude_patterns = [
     'Thumbs.db', 
     '.DS_Store', 
     '**.ipynb_checkpoints',
+    '**/.ipynb_checkpoints/**',
     'requirements.txt'
 ]
 

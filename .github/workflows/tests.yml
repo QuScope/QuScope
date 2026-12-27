@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main, develop, dev-eels ]
   pull_request:
     branches: [ main ]
 
@@ -33,7 +33,7 @@ jobs:
 
     - name: Install package in development mode
       run: |
-        pip install -e .
+        pip install -e ".[ibm]"
     
     - name: Lint with flake8
       run: |
@@ -66,6 +66,45 @@ jobs:
             print('Package structure is valid')
         "
 
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.12'
+
+    - name: Build wheel and source distribution
+      run: |
+        python -m pip install --upgrade pip build
+        python -m build
+
+    - name: Check the archives hold the EELS package and examples
+      run: |
+        tar -tzf dist/*.tar.gz > sdist.txt
+        for name in eels_adaptive eels_dispersion eels_hbn eels_ibm; do
+          grep -q "examples/${name}.py$" sdist.txt
+        done
+        unzip -l dist/*.whl > wheel.txt
+        grep -q "quscope/eels/experimental/single_register.py" wheel.txt
+        grep -q "quscope/eels/LICENSE" wheel.txt
+
+    - name: Import from the installed wheel, outside the checkout
+      run: |
+        python -m venv "$RUNNER_TEMP/wheel"
+        "$RUNNER_TEMP/wheel/bin/pip" install dist/*.whl
+        cd "$RUNNER_TEMP"
+        env -u PYTHONPATH "$RUNNER_TEMP/wheel/bin/python" -c "
+        import quscope
+        from quscope.eels import experimental as exp
+        assert 'site-packages' in quscope.__file__, quscope.__file__
+        assert exp.edge_interference_scan is not exp.register_interference_scan
+        assert exp.interference_scan is exp.register_interference_scan
+        "
+
   docs:
     runs-on: ubuntu-latest
     
@@ -88,7 +127,7 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         # Install docs dependencies first
-        pip install sphinx sphinx-rtd-theme myst-parser nbsphinx
+        pip install sphinx sphinx-rtd-theme myst-parser nbsphinx ipython
         # Install only minimal dependencies needed for docs (no heavy quantum/ML libs)
         pip install numpy matplotlib scipy scikit-learn Pillow psutil
         

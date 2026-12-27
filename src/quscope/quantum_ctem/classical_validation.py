@@ -619,12 +619,12 @@ def run_graphene_validation(*args, **kwargs):
     This function previously ran an end-to-end graphene validation.
     It has been removed to keep the core codebase focused on the
     MoS2 workflow. Please use `quscope.mos2_workflow.orchestrator.run_comparison`
-    and the notebook `src/notebooks/MoS2_showcase.ipynb` for canonical
+    and the notebook `notebooks/03_mos2_showcase.ipynb` for canonical
     examples and publication-quality figures.
     """
     raise RuntimeError(
         "run_graphene_validation() has been removed. Use quscope.mos2_workflow "
-        "and the MoS2 notebook (src/notebooks/MoS2_showcase.ipynb) instead."
+        "and the MoS2 notebook (notebooks/03_mos2_showcase.ipynb) instead."
     )
 
 
@@ -633,4 +633,4 @@ if __name__ == "__main__":
     print("=" * 60)
     print("This module no longer includes a graphene example runner.")
     print("Use the MoS2-focused workflow: quscope.mos2_workflow and the notebook")
-    print("src/notebooks/MoS2_showcase.ipynb for canonical examples and figures.")
+    print("notebooks/03_mos2_showcase.ipynb for canonical examples and figures.")

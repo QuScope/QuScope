@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 0.4.0.dev0
+
+- Added `quscope.eels.experimental.workflows`: `visibility_report`, `ScanLog`,
+  `scan_outcome`, `check_summary`, `thermal_change_report` and a `Provenance`
+  record, plus `examples/eels_scan_replay.py`, `eels_directional.py`,
+  `eels_kagome.py` and `eels_hall_surface.py`.
+- Added `examples/eels_ladder.py` and `examples/eels_ramsey.py`, and
+  `node_design` and `reciprocity_margin` in `quscope.eels.experimental` for
+  momentum rules on chosen nodes. The two functions named `interference_scan`
+  are now exported as `edge_interference_scan` and
+  `register_interference_scan`; the bare name still means the second.
+- Added single-spectrum and momentum-resolved EELS for Hubbard and extended
+  Hubbard chains, with shared-shot uncertainties, spin and spatial projections,
+  archived count replay, resource estimates and exact reference calculations.
+- Added `quscope.eels.experimental` for exploratory tools whose interface may
+  change: dense spectral circuits, single-excitation momentum scans, projected
+  phonon blocks, inter-unit collective response, a truncation bound, a STEM
+  projection, finite-q form factors and a calibrated hBN example.
+- Added classical core-loss EELS in `quscope.eels.experimental`: hydrogenic K
+  and L (Z = 13 to 36) edges and partial cross sections for a given voltage and
+  collection semi-angle, after Egerton's SIGMAK3 and SIGMAL3.
+- Added the `ibm` extra and updated the IBM backend to Runtime SamplerV2.
+  With no device name, connection selects a least-busy operational processor.
+  `IBMBackend.submit_batch`, `job_status` and `retrieve_batch` separate
+  submission from collection. `MomentumEELS.submit` and `retrieve` (also on
+  `EELS`) return a job ID without waiting and analyze the finished job later,
+  including from a new session.
+- Updated the citation of the CTEM algorithm paper to its published version,
+  [doi:10.1103/q66t-dmrf](https://doi.org/10.1103/q66t-dmrf).
+- Organized the notebooks into one feature-based gallery shared by the checkout
+  and documentation. See [the notebook index](notebooks/README.md).
+
 ## [0.3.0] - 2026-12-17
 
 STEM fixes found while validating the quantum STEM pipelines against abTEM on SrTiO3 [001]

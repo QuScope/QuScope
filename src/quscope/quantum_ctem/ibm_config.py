@@ -26,7 +26,7 @@ def load_ibm_credentials() -> dict:
     Returns:
         Dictionary with IBM Quantum credentials:
         - 'crn': IBM Cloud Resource Name for quantum service
-        - 'channel': Quantum channel ('ibm_quantum' or 'ibm_cloud')
+        - 'channel': Quantum channel ('ibm_quantum_platform' or 'ibm_cloud')
 
     Raises:
         ValueError: If required credentials are not found
@@ -59,7 +59,7 @@ def load_ibm_credentials() -> dict:
             "in .env file or environment variable."
         )
 
-    return {"crn": crn, "channel": "ibm_quantum"}  # Use IBM Quantum channel
+    return {"crn": crn, "channel": "ibm_quantum_platform"}  # Use IBM Quantum channel
 
 
 def get_ibm_service(backend_name: Optional[str] = None, use_cloud: bool = True):
@@ -67,7 +67,7 @@ def get_ibm_service(backend_name: Optional[str] = None, use_cloud: bool = True):
     Get IBM Quantum service instance with proper authentication.
 
     Args:
-        backend_name: Specific backend to use (e.g., 'ibm_kyoto')
+        backend_name: Specific backend to use (e.g., 'ibm_kingston')
         use_cloud: If True, use IBM Cloud service; if False, use open plan
 
     Returns:
@@ -86,14 +86,13 @@ def get_ibm_service(backend_name: Optional[str] = None, use_cloud: bool = True):
             "  pip install qiskit-ibm-runtime"
         )
 
-    creds = load_ibm_credentials()
-
     if use_cloud:
+        creds = load_ibm_credentials()
         # Use IBM Cloud with CRN
-        service = QiskitRuntimeService(channel="ibm_cloud", instance=creds["crn"])
+        service = QiskitRuntimeService(channel=creds["channel"], instance=creds["crn"])
     else:
         # Use open plan (requires token instead)
-        service = QiskitRuntimeService(channel="ibm_quantum")
+        service = QiskitRuntimeService(channel="ibm_quantum_platform", plans_preference=["open"])
 
     return service
 
@@ -194,7 +193,7 @@ def example_usage():
     print("   from qiskit_ibm_runtime import SamplerV2 as Sampler")
     print("   ")
     print("   service = get_ibm_service()")
-    print("   backend = service.backend('ibm_kyoto')")
+    print("   backend = service.backend('ibm_kingston')")
     print("   ")
     print("   # Create circuit")
     print("   qc = QuantumCircuit(2)")

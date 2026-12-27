@@ -17,23 +17,15 @@ Branches
      - What it has
      - Use it for
    * - ``main``
-     - The released v0.3 package (v0.2.1 fixes included): four validated pipelines (CTEM WPOA,
-       CTEM multislice, STEM WPOA, STEM multislice). This site is built from
-       ``main``. No top-level ``notebooks/`` directory — only
-       ``docs/notebooks/`` (pre-rendered, needed for this documentation
-       build).
-     - Installing and using QuScope, reporting bugs, contributing fixes to
-       the released pipelines.
-   * - ``v0.2.x``
-     - The v0.2 maintenance line. Fixes are made here and merged into
-       ``main``.
-     - Release management; most contributors want ``main``.
+     - The stable release with CTEM, STEM, diffraction and frozen-phonon simulation.
+     - Install and use the released pipelines.
+   * - ``dev-eels``
+     - The 0.4 development series adds single-spectrum and momentum-resolved
+       :doc:`eels` and IBM Runtime execution.
+     - Try the development API and run the :doc:`notebooks`.
 
-Work towards v0.3 (CBED, and frozen-phonon / thermal-diffuse-scattering
-options through the multislice stack) happens on feature branches, starting
-from the experimental ``quantum_diffraction`` and ``quantum_frozen_phonon``
-modules already in the source tree. The Bloch-wave eigensolver is planned for
-the version after that.
+The numbered notebooks live in ``notebooks/``. Sphinx reads the same files
+through ``docs/notebooks``. Edit the source notebook once to update both views.
 
 Related repositories
 =====================
@@ -61,6 +53,9 @@ module level:
      - The main module — quantum circuits for CTEM/STEM imaging, materials,
        workflows, backends.
      - :doc:`api/quscope.quantum_ctem`
+   * - ``quscope.eels``
+     - Correlated models, energy spectra and spatial response.
+     - :doc:`eels`
    * - ``quscope.ctem``
      - Classical reference implementations (abTEM atomic potentials, multislice,
        WPOA) used to validate the quantum circuits.

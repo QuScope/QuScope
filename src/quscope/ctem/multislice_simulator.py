@@ -265,15 +265,10 @@ class MultisliceSimulator:
         """
         Simulate CTEM image for a single specimen thickness.
 
-        Algorithm:
-        1. Initialize ψ = 1 (plane wave)
-        2. For each slice:
-           a. Apply transmission: ψ → t_n(x,y) × ψ
-           b. FFT: ψ → ψ_k
-           c. Apply propagator: ψ_k → P(k) × ψ_k
-           d. IFFT: ψ_k → ψ
-        3. Apply CTF (objective lens aberrations)
-        4. Calculate intensity: I = |ψ|²
+        Start with a plane wave. In each slice, multiply by the transmission
+        function, Fourier transform the wave, apply the Fresnel propagator
+        and transform back. Finally apply the objective lens transfer function
+        and compute the intensity as the squared modulus of the exit wave.
 
         Parameters:
             atoms: List of atom dictionaries

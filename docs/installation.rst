@@ -50,8 +50,8 @@ Requirements
 - matplotlib (for the visualization used throughout the examples)
 - jupyter (to run notebooks locally — see `QuScope/examples-applications
   <https://github.com/QuScope/examples-applications>`_)
-- qiskit-ibm-runtime, python-dotenv (only needed for the optional IBM Quantum
-  hardware sections)
+- Use ``pip install -e '.[ibm]'`` in a development checkout for IBM Quantum
+  execution with Qiskit Runtime. See :doc:`eels` for the four-qubit check.
 
 Verify Installation
 =======================

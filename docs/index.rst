@@ -1,8 +1,8 @@
 .. QuScope documentation master file
 
-============================
-QuScope v0.3.0 Documentation
-============================
+=================================
+QuScope Documentation
+=================================
 
 **QuScope** is a Python package for applying quantum computing algorithms to
 Transmission Electron Microscopy (TEM) simulation. Built on Qiskit, it
@@ -12,8 +12,8 @@ grating, Fresnel propagation, objective lens) is a diagonal unitary conjugated
 by quantum Fourier transforms — validated against classical reference
 implementations to unit fidelity.
 
-v0.3.0 provides four fully-quantum imaging pipelines: CTEM (WPOA), CTEM
-multislice, STEM (WPOA), and STEM multislice. New to the project? Start with
+The 0.4 development series adds :doc:`eels` to CTEM, STEM, diffraction and
+frozen-phonon simulation. New to the project? Start with
 :doc:`quickstart`, or see :doc:`repository` for a map of the branches, related
 repositories, and package layout.
 
@@ -26,6 +26,7 @@ Documentation Structure
 
    installation
    quickstart
+   eels
    tutorials/index
    examples/index
 
@@ -65,5 +66,5 @@ Indices and Tables
 * :ref:`modindex`
 * :ref:`search`
 
-.. include:: ../README.md
-   :parser: myst_parser.sphinx_
+See the `project README <https://github.com/QuScope/QuScope#readme>`_
+for a summary of imaging pipelines, examples and citations.

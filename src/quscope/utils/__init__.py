@@ -9,7 +9,8 @@ Modules:
 - constants: Physical constants and common TEM calculations
 """
 
+from quscope import __version__ as __version__
+
 from quscope.utils.constants import PhysicalConstants
 
-__version__ = "0.1.0"
 __all__ = ["PhysicalConstants"]

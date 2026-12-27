@@ -678,7 +678,7 @@ def create_graphene_sample():
 
 def main():
     raise RuntimeError(
-        "This module no longer includes a graphene example runner. Use the MoS2 notebook under src/notebooks/MoS2_showcase.ipynb and quscope.mos2_workflow instead."
+        "This module no longer includes a graphene example runner. Use the MoS2 notebook under notebooks/03_mos2_showcase.ipynb and quscope.mos2_workflow instead."
     )
 
 

@@ -36,7 +36,7 @@ class MoS2Workflow(CTEMWorkflow):
         >>> print(result.summary())
 
         >>> # Production run on IBM hardware
-        >>> backend = get_backend("ibm", device_name="ibm_kyoto")
+        >>> backend = get_backend("ibm")
         >>> workflow = MoS2Workflow(backend=backend, voltage=200e3)
         >>> result = workflow.run(nx=3, ny=2, grid_size=64, shots=4096)
     """

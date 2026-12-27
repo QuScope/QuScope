@@ -1,4 +1,4 @@
-# QuScope v0.3.0: Quantum Algorithms for Electron Microscopy
+# QuScope v0.4.0.dev0 · Quantum Algorithms for Electron Microscopy
 
 [![PyPI version](https://badge.fury.io/py/quscope.svg)](https://badge.fury.io/py/quscope)
 [![Documentation Status](https://readthedocs.org/projects/quscope/badge/?version=latest)](https://quscope.readthedocs.io/en/latest/?badge=latest)
@@ -8,13 +8,20 @@
 
 **QuScope** is a Python package for applying quantum computing algorithms to Transmission Electron Microscopy (TEM) simulation. Built on Qiskit, it expresses the TEM image-formation pipeline as quantum circuits — the electron wavefunction is amplitude-encoded on qubits, and every optical element (phase grating, Fresnel propagation, objective lens) is a diagonal unitary conjugated by quantum Fourier transforms — validated against classical reference implementations to unit fidelity.
 
-v0.3.0 provides four fully-quantum imaging pipelines: **CTEM (WPOA)**, **CTEM multislice**, **STEM (WPOA)**, and **STEM multislice**.
+The 0.4 development series adds electron spectroscopy to CTEM, STEM, diffraction
+and frozen-phonon simulation. Browse the [notebooks by feature](notebooks/README.md).
+
+**In development · Quantum electron spectroscopy.** [EELS](docs/eels.md)
+produces a single loss spectrum or a momentum-resolved map. Reuse one set of occupation
+measurements to resolve spin contributions and check which spatial fluctuations a
+state preparation misses. Try the [four-site notebook](notebooks/14_quantum_eels.ipynb)
+with an editable install of this checkout.
 
 **Developed by** [Sean D. Lam](https://arxiv.org/search/quant-ph?searchtype=author&query=Lam,+S+D) and [Roberto dos Reis](https://arxiv.org/search/quant-ph?searchtype=author&query=Reis,+R+d) · Northwestern University
 
 > **Papers**
 > - S. D. Lam and R. dos Reis, [*QuScope: An Open-Source Python Framework for Quantum-Circuit Simulation of Transmission Electron Microscopy*](https://arxiv.org/abs/2608.02782), arXiv:2608.02782 [quant-ph], Aug 2026
-> - S. D. Lam and R. dos Reis, [*Quantum Algorithm Framework for Phase-Contrast Transmission Electron Microscopy Image Simulation*](https://arxiv.org/abs/2602.13438), arXiv:2602.13438 [quant-ph], Feb 2026
+> - S. D. Lam and R. dos Reis, [*Quantum Algorithm Framework for Phase-Contrast Transmission Electron Microscopy Image Simulation*](https://doi.org/10.1103/q66t-dmrf), APS Open Science (2026), doi:10.1103/q66t-dmrf ([arXiv:2602.13438](https://arxiv.org/abs/2602.13438))
 >
 > **Website**: https://quscope.github.io
 
@@ -59,7 +66,7 @@ print(f"Quantum–classical fidelity: {comparison['fidelity']:.6f}")   # → 1.0
 
 ---
 
-## Available Modules (v0.3)
+## Available Modules
 
 | Module | Technique | Quantum Engine |
 |--------|-----------|----------------|
@@ -67,10 +74,34 @@ print(f"Quantum–classical fidelity: {comparison['fidelity']:.6f}")   # → 1.0
 | `quantum_multislice_circuit` | CTEM multislice propagation | Alternating phase grating / Fresnel-propagator DiagonalGates + QFT |
 | `quantum_stem` | STEM imaging (single-slice WPOA) | One quantum circuit per probe position |
 | `quantum_stem_multislice` | STEM multislice propagation | Probe state through the multislice circuit per scan position |
+| `quscope.eels` | Single spectra and momentum maps | Local density kicks, occupation measurements and classical controls |
 
 Atomic potentials come from abTEM (`quscope.ctem.AtomicPotential`, "kirkland" or "lobato"); QuScope ships no scattering-factor tables.
 
 Supporting infrastructure: `ctf_calculator` (aberration function), `hamiltonian` (TEM Hamiltonian), `momentum_space`, `quantum_encoding`, classical reference implementations (`classical_validation`, `ctem/`, `simulations/`), atomic potentials via abTEM (`ctem/atomic_potential`), materials workflows (MoS₂, MoSe₂, graphene), circuit optimization, and IBM Quantum backend wrappers.
+
+### Quantum electron spectroscopy (development checkout)
+
+Start with a single spectrum. The same measurements also give the momentum map.
+
+```python
+from quscope import get_backend
+from quscope.eels import EELS, HubbardChain
+
+model = HubbardChain(sites=4, hopping=1.0, inter_hopping=0.6, U=2.0)
+spectrum = EELS(model, backend=get_backend("simulator", seed=17)).run()
+spectrum.plot()
+
+result = spectrum.response
+print(result.resource_summary())
+result.plot_dispersion()
+result.plot_spin_contributions()
+result.plot_spatial_response()
+```
+
+Use `MomentumEELS` for a custom momentum grid. Install with `pip install -e '.[viz]'` for plotting. The local-kick map is a signed,
+energy-filtered response in model units. The [guide](docs/eels.md) covers the
+positive-loss reference, finite momentum acceptance and experimental limits.
 
 ### STEM Detector Channels
 | Channel | Inner (mrad) | Outer (mrad) | Contrast |
@@ -82,14 +113,9 @@ Supporting infrastructure: `ctf_calculator` (aberration function), `hamiltonian`
 
 ### Roadmap
 
-**v0.3.** Convergent-beam electron diffraction (CBED) from the multislice circuits, and thermal
-vibrations as an option through the whole multislice stack: frozen-phonon configurations and
-thermal diffuse scattering (TDS) for CTEM, STEM and CBED. The experimental modules
-`quantum_diffraction` and `quantum_frozen_phonon` are the starting point; their APIs may change
-before the stable release.
-
-**Later.** The Bloch-wave eigensolver (`quantum_bloch_wave`, QPE), which is about the
-fundamental physics of scattering, is planned for the version after v0.3.
+**v0.4.** Validate the correlated-electron EELS workflow across local simulation
+and IBM Quantum execution. Finite-momentum molecular operators, the hBN
+benchmark and spatially resolved loss projections remain experimental.
 
 ### Sister module: ptyqo
 [**ptyqo**](https://github.com/QuScope/ptyqo) (QuScope project; in preparation, repository
@@ -118,8 +144,12 @@ pip install -e ".[all]"
 
 ### IBM Quantum access (optional — for real hardware)
 ```bash
-export IBMQ_TOKEN="YOUR_API_TOKEN"
+pip install -e '.[ibm]'
+python examples/eels_ibm.py
 ```
+
+The example defaults to local simulation. See the [execution guide](docs/eels.md)
+for explicit submission and job retrieval with a saved Runtime account.
 
 ---
 
@@ -127,7 +157,10 @@ export IBMQ_TOKEN="YOUR_API_TOKEN"
 
 ```
 QuScope/
+├── notebooks/                               # Feature-ordered gallery
 ├── src/quscope/
+│   ├── eels/                               # Electron energy-loss spectroscopy
+│   ├── frozen_phonon/                      # Thermal averaging
 │   ├── quantum_ctem/                        # Core quantum TEM modules
 │   │   ├── quantum_ctem_circuit.py          # CTEM WPOA: QFT + CTF DiagonalGate
 │   │   ├── quantum_multislice_circuit.py    # CTEM multislice: Fresnel + QFT
@@ -154,7 +187,7 @@ QuScope/
 │   └── quantum_backend.py                   # IBM Quantum session manager
 ├── pyproject.toml
 └── docs/                                    # Sphinx documentation source
-    └── notebooks/                           # Pre-executed notebooks used by the docs build
+    └── notebooks/                           # Link to the feature gallery
 ```
 
 ---
@@ -255,7 +288,7 @@ All simulations run on Qiskit `Statevector` (exact) and are ready for transpilat
 
 ## Examples
 
-Example notebooks and end-to-end applications live in a separate repository:
+Start with the [feature gallery](notebooks/README.md). More applications are available in
 [QuScope/examples-applications](https://github.com/QuScope/examples-applications).
 
 ---
@@ -340,10 +373,11 @@ If you use QuScope in your research, please cite:
   title     = {{Quantum Algorithm Framework for Phase-Contrast Transmission
                Electron Microscopy Image Simulation}},
   author    = {Lam, Sean D. and dos Reis, Roberto},
-  journal   = {arXiv preprint},
-  volume    = {arXiv:2602.13438},
+  journal   = {APS Open Science},
   year      = {2026},
-  url       = {https://arxiv.org/abs/2602.13438},
-  doi       = {10.48550/arXiv.2602.13438}
+  doi       = {10.1103/q66t-dmrf},
+  url       = {https://doi.org/10.1103/q66t-dmrf},
+  eprint    = {2602.13438},
+  archivePrefix = {arXiv}
 }
 ```

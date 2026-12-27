@@ -7,6 +7,9 @@ include requirements-dev.txt
 
 # Include documentation
 recursive-include docs *.rst *.md *.py
+prune docs/notebooks
+recursive-include notebooks *.ipynb *.md
+include examples/eels_*.py
 recursive-include docs/_static *
 recursive-include docs/_templates *
 include docs/Makefile

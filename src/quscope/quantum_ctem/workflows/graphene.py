@@ -35,7 +35,7 @@ class GrapheneWorkflow(CTEMWorkflow):
         >>> print(result.summary())
 
         >>> # With IBM hardware
-        >>> backend = get_backend("ibm", device_name="ibm_kyoto")
+        >>> backend = get_backend("ibm")
         >>> workflow = GrapheneWorkflow(backend=backend, voltage=80e3)
         >>> result = workflow.run(nx=5, ny=5, grid_size=64, shots=4096)
 

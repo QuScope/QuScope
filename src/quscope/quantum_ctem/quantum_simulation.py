@@ -416,14 +416,14 @@ def test_quantum_simulation():
     core modules in order to focus the repository on the MoS2 workflow.
 
     Please use `quscope.mos2_workflow` and the notebook
-    `src/notebooks/MoS2_showcase.ipynb` for canonical examples and visual
+    `notebooks/03_mos2_showcase.ipynb` for canonical examples and visual
     outputs. If you need to run ad-hoc tests, construct ASE structures
     directly in a notebook and call `run_quantum_tem_simulation` or the
     `QuantumTEMSimulator` class.
     """
     raise RuntimeError(
         "test_quantum_simulation() has been removed. Use quscope.mos2_workflow "
-        "and src/notebooks/MoS2_showcase.ipynb for canonical examples."
+        "and notebooks/03_mos2_showcase.ipynb for canonical examples."
     )
 
 

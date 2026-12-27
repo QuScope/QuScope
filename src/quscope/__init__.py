@@ -1,5 +1,5 @@
 """
-QuScope: Quantum Algorithm Framework for Phase-Contrast CTEM Image Simulation.
+QuScope: Quantum Algorithms for Electron Microscopy and Spectroscopy.
 
 This package provides a complete quantum computing framework for simulating
 Conventional Transmission Electron Microscopy (CTEM) images using quantum
@@ -12,6 +12,7 @@ Key Features:
 - Contrast Transfer Function (CTF) with aberration support
 - Material-specific workflows for MoS₂ and Graphene
 - Support for both IBM Quantum hardware and local simulators
+- Quantum electron spectroscopy and correlated lattice models in quscope.eels
 
 Quick Start:
     >>> from quscope import get_backend, MoS2Workflow, GrapheneWorkflow
@@ -23,7 +24,8 @@ Quick Start:
     >>> print(result.summary())
 
     >>> # Run on IBM hardware
-    >>> backend = get_backend("ibm", device_name="ibm_kyoto")
+    >>> backend = get_backend("ibm")
+    >>> workflow = MoS2Workflow(backend=backend, voltage=200e3)
     >>> result = workflow.run(nx=3, ny=2, grid_size=64, shots=4096)
 
 For more details, see the quantum_ctem subpackage.
@@ -31,13 +33,7 @@ For more details, see the quantum_ctem subpackage.
 Author: Roberto dos Reis, Sean D. Lam
 """
 
-from importlib.metadata import PackageNotFoundError as _PkgNotFoundError
-from importlib.metadata import version as _pkg_version
-
-try:
-    __version__ = _pkg_version("quscope")
-except _PkgNotFoundError:
-    __version__ = "0.3.0+dev"
+__version__ = "0.4.0.dev0"
 
 # =============================================================================
 # High-Level API (Recommended for most users)

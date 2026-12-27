@@ -5,16 +5,16 @@ This module provides a unified interface for running quantum circuits on
 different backends: IBM Quantum hardware, local simulators, and fake devices.
 
 Usage:
-    from quscope.quantum_ctem.backends import get_backend, SimulatorBackend, IBMBackend
+    from quscope.quantum_ctem.backends import BackendConfig, get_backend
 
     # For development/testing - use simulator
     backend = get_backend("simulator")
 
     # For production - use IBM hardware
-    backend = get_backend("ibm", device_name="ibm_kyoto")
+    backend = get_backend("ibm")
 
     # Run a circuit
-    result = backend.run(circuit, shots=1024)
+    result = backend.run(circuit, BackendConfig(shots=1024))
 """
 
 from .base import Backend, BackendConfig, ExecutionResult
@@ -43,7 +43,7 @@ def get_backend(backend_type: str, **kwargs) -> Backend:
 
     Examples:
         >>> backend = get_backend("simulator")
-        >>> backend = get_backend("ibm", device_name="ibm_kyoto")
+        >>> backend = get_backend("ibm")
     """
     backend_type = backend_type.lower()
 

@@ -1,4 +1,4 @@
-# Read the Docs configuration file for QuScope v0.1.0
+# Read the Docs configuration file for QuScope
 # See https://docs.readthedocs.io/en/stable/config-file/v2.html for details
 
 version: 2
@@ -15,7 +15,6 @@ formats:
 
 # Set the Python environment
 python:
-  version: "3.11"
   install:
     - requirements: docs/requirements.txt
     - method: pip
@@ -36,7 +35,8 @@ build:
     post_checkout:
       # Commands run after git checkout
       - git submodule update --init --recursive
+      - git lfs pull --include="notebooks/*.ipynb"
     
     pre_build:
       # Commands run before building docs
-      - echo "Building QuScope v0.1.0 documentation"
+      - echo "Building QuScope documentation"

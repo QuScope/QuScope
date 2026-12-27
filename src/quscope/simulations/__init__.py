@@ -10,6 +10,8 @@ Classes:
 - TEMQFT: Necessary quantum transformations and algorithms for TEM simulations.
 """
 
+from quscope import __version__ as __version__
+
 try:
     from quscope.simulations.multislice import ThickCTEM  # type: ignore
     from quscope.simulations.quantum_utils import TEMQFT  # type: ignore
@@ -20,7 +22,6 @@ except Exception:
     ThickCTEM = None  # type: ignore
     TEMQFT = None  # type: ignore
 
-__version__ = "0.1.0"
 __author__ = "Roberto dos Reis and Sean Lam"
 __all__ = [
     name

@@ -1,321 +1,224 @@
-"""
-IBM Quantum Backend for Quantum CTEM.
+"""IBM Quantum execution via Qiskit Runtime SamplerV2."""
 
-Provides integration with IBM Quantum hardware for running
-quantum CTEM simulations on real quantum processors.
-"""
-
+import logging
 import os
 import time
-from typing import Any, Dict, List, Optional
 
-import numpy as np
 from qiskit import QuantumCircuit, transpile
 
 from .base import Backend, BackendConfig, ExecutionResult
 
+logger = logging.getLogger(__name__)
+DEFAULT_CHANNEL = "ibm_quantum_platform"
+
+
+def _channel(channel):
+    # Preserve callers that used the retired IBM Quantum Classic name.
+    return DEFAULT_CHANNEL if channel == "ibm_quantum" else channel
+
 
 class IBMBackend(Backend):
+    """Use a named IBM device or select a least-busy operational QPU on connect.
+
+    Authentication uses an explicit token, IBM_QUANTUM_TOKEN, or the saved
+    Runtime account. Pass instance to restrict execution to a specific plan.
+    Construction is offline. Only run, run_batch and submit_batch submit circuits.
     """
-    IBM Quantum hardware backend.
-
-    Connects to IBM Quantum services and executes circuits on real
-    quantum processors or IBM's cloud simulators.
-
-    Attributes:
-        device_name: Name of the IBM device (e.g., "ibm_kyoto", "ibm_osaka")
-        channel: "ibm_quantum" for open access, "ibm_cloud" for premium
-
-    Examples:
-        >>> backend = IBMBackend(device_name="ibm_kyoto")
-        >>> backend.connect()
-        >>> result = backend.run(circuit, BackendConfig(shots=4096))
-
-        >>> # List available devices
-        >>> devices = backend.list_devices()
-    """
-
-    # Default device profiles with qubit counts and typical error rates
-    DEVICE_PROFILES = {
-        "ibm_kyoto": {"qubits": 127, "topology": "heavy_hex"},
-        "ibm_osaka": {"qubits": 127, "topology": "heavy_hex"},
-        "ibm_brisbane": {"qubits": 127, "topology": "heavy_hex"},
-        "ibm_sherbrooke": {"qubits": 127, "topology": "heavy_hex"},
-        "ibm_nazca": {"qubits": 127, "topology": "heavy_hex"},
-    }
 
     def __init__(
         self,
-        device_name: str = "ibm_kyoto",
-        channel: str = "ibm_quantum",
-        instance: Optional[str] = None,
-        token: Optional[str] = None,
+        device_name: str | None = None,
+        channel: str = DEFAULT_CHANNEL,
+        instance: str | None = None,
+        token: str | None = None,
     ):
-        """
-        Initialize IBM backend.
-
-        Args:
-            device_name: IBM device name (e.g., "ibm_kyoto")
-            channel: "ibm_quantum" (open) or "ibm_cloud" (premium)
-            instance: IBM Cloud instance CRN (required for ibm_cloud channel)
-            token: IBM Quantum API token (reads from IBM_QUANTUM_TOKEN env if not provided)
-        """
-        super().__init__(name=device_name)
+        super().__init__(name=device_name or "ibm")
         self.device_name = device_name
-        self.channel = channel
+        self.channel = _channel(channel)
         self.instance = instance
         self.token = token or os.environ.get("IBM_QUANTUM_TOKEN")
-
         self._service = None
         self._backend = None
+        self.last_job_id = None
+
+    def _get_service(self):
+        if self._service is None:
+            try:
+                from qiskit_ibm_runtime import QiskitRuntimeService
+            except ImportError as exc:
+                raise RuntimeError(
+                    "Install the IBM extra with pip install 'quscope[ibm]'"
+                ) from exc
+            self._service = QiskitRuntimeService(
+                channel=self.channel, token=self.token, instance=self.instance
+            )
+        return self._service
 
     def connect(self) -> bool:
-        """
-        Connect to IBM Quantum service.
-
-        Returns:
-            True if connection successful
-
-        Raises:
-            RuntimeError: If connection fails or credentials invalid
-        """
-        try:
-            from qiskit_ibm_runtime import QiskitRuntimeService
-
-            # Try to use saved credentials first
-            try:
-                self._service = QiskitRuntimeService(channel=self.channel)
-            except Exception:
-                # Fall back to explicit token
-                if not self.token:
-                    raise RuntimeError(
-                        "IBM Quantum token not found. Set IBM_QUANTUM_TOKEN "
-                        "environment variable or pass token parameter."
-                    )
-
-                self._service = QiskitRuntimeService(
-                    channel=self.channel,
-                    token=self.token,
-                    instance=self.instance,
-                )
-
-            # Get the specific backend
-            self._backend = self._service.backend(self.device_name)
-            self._is_connected = True
-            return True
-
-        except ImportError:
-            raise RuntimeError(
-                "qiskit-ibm-runtime not installed. "
-                "Install with: pip install qiskit-ibm-runtime"
-            )
-        except Exception as e:
-            self._is_connected = False
-            raise RuntimeError(f"Failed to connect to IBM Quantum: {e}")
+        """Resolve the device without submitting a job."""
+        self._is_connected = False
+        service = self._get_service()
+        if self.device_name is None:
+            self._backend = service.least_busy(operational=True, simulator=False)
+        else:
+            self._backend = service.backend(self.device_name)
+        self.name = self.device_name = self._backend.name
+        self._is_connected = True
+        return True
 
     def run(
-        self,
-        circuit: QuantumCircuit,
-        config: Optional[BackendConfig] = None,
+        self, circuit: QuantumCircuit, config: BackendConfig | None = None
     ) -> ExecutionResult:
-        """
-        Execute circuit on IBM hardware.
+        return self.run_batch([circuit], config)[0]
 
-        Args:
-            circuit: QuantumCircuit to execute
-            config: Execution configuration
+    def _submit(self, circuits, config):
+        from qiskit_ibm_runtime import SamplerV2
 
-        Returns:
-            ExecutionResult with counts and metadata
-        """
-        if not self.is_connected:
-            self.connect()
-
-        config = config or BackendConfig(shots=4096)
-        start_time = time.time()
-
-        result = ExecutionResult(
-            backend_name=self.device_name,
-            num_qubits=circuit.num_qubits,
-            depth=circuit.depth(),
-            gate_counts=dict(circuit.count_ops()),
+        backend = self._get_qiskit_backend()
+        # Measuring after routing would include idle hardware qubits.
+        measured = [
+            c if c.count_ops().get("measure") else c.measure_all(inplace=False)
+            for c in circuits
+        ]
+        compiled = transpile(
+            measured, backend=backend, optimization_level=config.optimization_level
         )
+        job = SamplerV2(mode=backend).run(compiled, shots=config.shots)
+        self.last_job_id = job.job_id()
+        logger.info("Submitted IBM job %s on %s", self.last_job_id, self.name)
+        return job, compiled
 
-        try:
-            from qiskit_ibm_runtime import SamplerV2 as Sampler
+    def submit_batch(
+        self,
+        circuits: list[QuantumCircuit],
+        config: BackendConfig | None = None,
+    ) -> str:
+        """Submit a single job and return its ID without waiting for results."""
+        if not circuits:
+            raise ValueError("No circuits to submit")
+        self.last_job_id = None
+        self._submit(circuits, config or BackendConfig(shots=4096))
+        return self.last_job_id
 
-            # Transpile for hardware
-            transpiled = transpile(
-                circuit,
-                backend=self._backend,
-                optimization_level=config.optimization_level,
+    def _job(self, job_id):
+        job = self._get_service().job(job_id)
+        status = job.status()
+        # Local primitive jobs report an enum, Runtime jobs a string.
+        return job, getattr(status, "name", status)
+
+    def job_status(self, job_id: str) -> str:
+        """Status of an earlier submission, such as QUEUED, RUNNING or DONE."""
+        return self._job(job_id)[1]
+
+    def retrieve_batch(self, job_id: str) -> list[ExecutionResult]:
+        """Counts of a finished job in submission order. Submits nothing.
+
+        Raises RuntimeError unless the job is DONE. Routed depth and gate counts
+        are not recorded for a retrieved job.
+        """
+        job, status = self._job(job_id)
+        if status != "DONE":
+            raise RuntimeError(f"IBM job {job_id} is {status}")
+        name = job.backend().name
+        results = []
+        for publication in job.result():
+            counts = publication.join_data().get_counts()
+            results.append(
+                ExecutionResult(
+                    counts=counts,
+                    shots=sum(counts.values()),
+                    backend_name=name,
+                    job_id=job_id,
+                    num_qubits=len(next(iter(counts))),
+                )
             )
-
-            # Add measurements if needed
-            if not any(
-                instr.operation.name == "measure" for instr in transpiled.data
-            ):
-                transpiled.measure_all()
-
-            # Run with Sampler primitive
-            sampler = Sampler(self._backend)
-            job = sampler.run([transpiled], shots=config.shots)
-            result.job_id = job.job_id()
-
-            # Wait for results
-            pub_result = job.result()[0]
-            counts_dict = {}
-            for bitstring, count in pub_result.data.meas.get_counts().items():
-                counts_dict[bitstring] = count
-
-            result.counts = counts_dict
-            result.shots = config.shots
-            result.success = True
-            result.execution_time = time.time() - start_time
-
-            # Update gate counts after transpilation
-            result.gate_counts = dict(transpiled.count_ops())
-            result.depth = transpiled.depth()
-
-        except Exception as e:
-            result.success = False
-            result.error_message = str(e)
-
-        return result
+        return results
 
     def run_batch(
         self,
-        circuits: List[QuantumCircuit],
-        config: Optional[BackendConfig] = None,
-    ) -> List[ExecutionResult]:
-        """
-        Execute multiple circuits as a batch job.
+        circuits: list[QuantumCircuit],
+        config: BackendConfig | None = None,
+    ) -> list[ExecutionResult]:
+        """Submit a single job and keep counts in the original logical bit order.
 
-        More efficient than individual runs for parameter sweeps.
+        This waits for the result. Use submit_batch and retrieve_batch to
+        return while the job is queued.
         """
-        if not self.is_connected:
-            self.connect()
-
+        if not circuits:
+            return []
+        self.last_job_id = None
+        self._get_qiskit_backend()
         config = config or BackendConfig(shots=4096)
-        results = []
-
+        start = time.monotonic()
         try:
-            from qiskit_ibm_runtime import SamplerV2 as Sampler
-
-            # Transpile all circuits
-            transpiled_circuits = transpile(
-                circuits,
-                backend=self._backend,
-                optimization_level=config.optimization_level,
-            )
-
-            # Add measurements
-            for tc in transpiled_circuits:
-                if not any(
-                    instr.operation.name == "measure" for instr in tc.data
-                ):
-                    tc.measure_all()
-
-            # Submit batch job
-            sampler = Sampler(self._backend)
-            job = sampler.run(transpiled_circuits, shots=config.shots)
-            job_id = job.job_id()
-
-            # Collect results
-            pub_results = job.result()
-            for i, (circuit, pub_result) in enumerate(
-                zip(circuits, pub_results)
-            ):
-                counts_dict = {}
-                for bitstring, count in pub_result.data.meas.get_counts().items():
-                    counts_dict[bitstring] = count
-
-                result = ExecutionResult(
-                    counts=counts_dict,
+            job, compiled = self._submit(circuits, config)
+            publications = job.result()
+            elapsed = time.monotonic() - start
+            return [
+                ExecutionResult(
+                    counts=publication.join_data().get_counts(),
                     shots=config.shots,
-                    success=True,
-                    backend_name=self.device_name,
-                    job_id=job_id,
-                    num_qubits=circuit.num_qubits,
-                    depth=transpiled_circuits[i].depth(),
-                    gate_counts=dict(transpiled_circuits[i].count_ops()),
+                    backend_name=self.name,
+                    job_id=self.last_job_id,
+                    num_qubits=original.num_qubits,
+                    depth=routed.depth(),
+                    gate_counts=dict(routed.count_ops()),
+                    execution_time=elapsed,
                 )
-                results.append(result)
-
-        except Exception as e:
-            # Return error results for all circuits
-            for circuit in circuits:
-                results.append(
-                    ExecutionResult(
-                        success=False,
-                        error_message=str(e),
-                        backend_name=self.device_name,
-                        num_qubits=circuit.num_qubits,
-                    )
+                for original, routed, publication in zip(
+                    circuits, compiled, publications, strict=True
                 )
-
-        return results
+            ]
+        except Exception as exc:
+            job_info = f"IBM job {self.last_job_id}: " if self.last_job_id else ""
+            return [
+                ExecutionResult(
+                    success=False,
+                    error_message=job_info + str(exc),
+                    backend_name=self.name,
+                    job_id=self.last_job_id,
+                    num_qubits=c.num_qubits,
+                )
+                for c in circuits
+            ]
 
     def _get_qiskit_backend(self):
-        """Get underlying Qiskit backend."""
         if not self.is_connected:
             self.connect()
         return self._backend
 
-    def list_devices(self) -> List[Dict[str, Any]]:
-        """
-        List available IBM Quantum devices.
-
-        Returns:
-            List of device info dictionaries
-        """
-        if self._service is None:
-            try:
-                from qiskit_ibm_runtime import QiskitRuntimeService
-
-                self._service = QiskitRuntimeService(channel=self.channel)
-            except Exception as e:
-                raise RuntimeError(f"Cannot list devices: {e}")
-
+    def list_devices(self) -> list[dict]:
+        """List devices accessible to the same account and instance used for execution."""
         devices = []
-        for backend in self._service.backends():
+        for backend in self._get_service().backends():
+            status = backend.status()
             devices.append(
                 {
                     "name": backend.name,
                     "qubits": backend.num_qubits,
-                    "status": backend.status().status_msg,
-                    "operational": backend.status().operational,
-                    "pending_jobs": backend.status().pending_jobs,
+                    "status": status.status_msg,
+                    "operational": status.operational,
+                    "pending_jobs": status.pending_jobs,
                 }
             )
         return devices
 
-    def get_device_info(self) -> Dict[str, Any]:
+    def get_device_info(self) -> dict:
         """Get detailed info about the current device."""
-        if not self.is_connected:
-            self.connect()
-
+        backend = self._get_qiskit_backend()
         return {
-            "name": self._backend.name,
-            "num_qubits": self._backend.num_qubits,
-            "basis_gates": list(self._backend.operation_names),
-            "coupling_map": list(self._backend.coupling_map.get_edges()),
-            "status": self._backend.status().status_msg,
+            "name": backend.name,
+            "num_qubits": backend.num_qubits,
+            "basis_gates": list(backend.operation_names),
+            "coupling_map": list(backend.coupling_map.get_edges()),
+            "status": backend.status().status_msg,
         }
 
     @staticmethod
-    def save_credentials(token: str, channel: str = "ibm_quantum") -> None:
-        """
-        Save IBM Quantum credentials for future use.
-
-        Args:
-            token: IBM Quantum API token
-            channel: Service channel
-        """
+    def save_credentials(token: str, channel: str = DEFAULT_CHANNEL) -> None:
+        """Save IBM Quantum credentials for future use."""
         from qiskit_ibm_runtime import QiskitRuntimeService
 
         QiskitRuntimeService.save_account(
-            channel=channel,
-            token=token,
-            overwrite=True,
+            channel=_channel(channel), token=token, overwrite=True
         )

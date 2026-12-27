@@ -13,9 +13,14 @@ This directory contains GitHub Actions workflows for the QuScope project.
   - Uses trusted publishing (no API tokens needed)
   - Builds and verifies the package before upload
 
+### `publish-pypi.yml` - Manual PyPI upload
+
+An explicit manual run uses the repository API token. Published releases use
+`workflow.yml` for testing and trusted publishing.
+
 ### `tests.yml` - Continuous Integration
 - **Purpose**: Runs tests and checks on every push and pull request
-- **Trigger**: Push to main/develop branches, PRs to main
+- **Trigger**: Push to main/develop/dev-eels branches, PRs to main
 - **Features**:
   - Tests across Python 3.11-3.12
   - Linting with flake8

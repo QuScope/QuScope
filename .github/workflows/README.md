@@ -46,7 +46,7 @@ An explicit manual run uses the repository API token. Published releases use
 3. Create a new environment named `pypi`
 4. Optionally add protection rules (recommended):
    - Required reviewers
-   - Deployment branches (only main)
+   - Deployment tag rules allowing release tags (for example, `v*`)
 
 ### 3. Create a Release
 
@@ -61,6 +61,18 @@ The workflow will automatically:
 - Run tests
 - Build the package
 - Publish to PyPI
+
+### Troubleshooting trusted publishing
+
+If publishing fails with `invalid-publisher`, a PyPI project owner must check
+the trusted publisher in the `quscope` project's Publishing settings. Its
+owner, repository, workflow filename, and environment must match the values
+in step 1 exactly. The GitHub environment alone does not configure PyPI.
+
+After correcting the PyPI settings, rerun the failed GitHub Actions job.
+Reruns use the original release tag's workflow, not changes made later to a
+branch. For example, the failed v0.4.0 run uses `workflow.yml` and the `pypi`
+environment.
 
 ## Manual Publishing
 

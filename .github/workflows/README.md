@@ -14,6 +14,8 @@ This directory contains GitHub Actions workflows for the QuScope project.
   - Uploads with the `PYPI_API_TOKEN` repository secret
   - Skips files already on PyPI, so a second run of the same version passes
 
+Token uploads do not generate trusted-publishing attestations.
+
 ### `tests.yml` - Continuous Integration
 - **Purpose**: Runs tests and checks on every push and pull request
 - **Trigger**: Push to main/dev branches, PRs to main

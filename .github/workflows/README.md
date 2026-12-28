@@ -10,13 +10,15 @@ This directory contains GitHub Actions workflows for the QuScope project.
 - **Environment**: Uses the `pypi` environment (needs to be configured in repository settings)
 - **Features**:
   - Runs tests across Python 3.11-3.12 before publishing
-  - Uses trusted publishing (no API tokens needed)
+  - Uses the `PYPI_API_TOKEN` GitHub Actions secret
   - Builds and verifies the package before upload
+
+Token-based uploads do not generate trusted-publishing attestations.
 
 ### `publish-pypi.yml` - Manual PyPI upload
 
-An explicit manual run uses the repository API token. Published releases use
-`workflow.yml` for testing and trusted publishing.
+An explicit manual run uses the same repository API token. Published releases use
+`workflow.yml` for testing and publishing.
 
 ### `tests.yml` - Continuous Integration
 - **Purpose**: Runs tests and checks on every push and pull request
@@ -29,15 +31,10 @@ An explicit manual run uses the repository API token. Published releases use
 
 ## Setup Instructions
 
-### 1. Configure PyPI Trusted Publishing
+### 1. Configure the PyPI API Token
 
-1. Go to [PyPI](https://pypi.org) and log in
-2. Go to "Your projects" → "Manage" → "Publishing"
-3. Add a new trusted publisher with:
-   - **Owner**: QuScope
-   - **Repository name**: QuScope
-   - **Workflow name**: workflow.yml
-   - **Environment name**: pypi
+1. Create a PyPI API token scoped to the QuScope project.
+2. Add it as the `PYPI_API_TOKEN` repository Actions secret in GitHub settings.
 
 ### 2. Configure GitHub Environment
 
@@ -46,7 +43,7 @@ An explicit manual run uses the repository API token. Published releases use
 3. Create a new environment named `pypi`
 4. Optionally add protection rules (recommended):
    - Required reviewers
-   - Deployment branches (only main)
+   - Deployment rules that allow release tags
 
 ### 3. Create a Release
 

@@ -4,19 +4,15 @@ This directory contains GitHub Actions workflows for the QuScope project.
 
 ## Workflows
 
-### `workflow.yml` - PyPI Publishing
-- **Purpose**: Automatically publishes the package to PyPI when a release is created
-- **Trigger**: When a GitHub release is published
-- **Environment**: Uses the `pypi` environment (needs to be configured in repository settings)
+### `workflow.yml` - PyPI publishing
+- **Purpose**: Publishes the package to PyPI
+- **Trigger**: When a GitHub release is published, or a manual run from the Actions tab
+- **Environment**: `pypi`
 - **Features**:
-  - Runs tests across Python 3.11-3.12 before publishing
-  - Uses trusted publishing (no API tokens needed)
-  - Builds and verifies the package before upload
-
-### `publish-pypi.yml` - Manual PyPI upload
-
-An explicit manual run uses the repository API token. Published releases use
-`workflow.yml` for testing and trusted publishing.
+  - Runs the tests on Python 3.11 and 3.12 before publishing
+  - Builds the wheel and sdist and checks them with `twine check --strict`
+  - Uploads with the `PYPI_API_TOKEN` repository secret
+  - Skips files already on PyPI, so a second run of the same version passes
 
 ### `tests.yml` - Continuous Integration
 - **Purpose**: Runs tests and checks on every push and pull request
@@ -29,24 +25,18 @@ An explicit manual run uses the repository API token. Published releases use
 
 ## Setup Instructions
 
-### 1. Configure PyPI Trusted Publishing
+### 1. Add the PyPI token
 
-1. Go to [PyPI](https://pypi.org) and log in
-2. Go to "Your projects" → "Manage" → "Publishing"
-3. Add a new trusted publisher with:
-   - **Owner**: QuScope
-   - **Repository name**: QuScope
-   - **Workflow name**: workflow.yml
-   - **Environment name**: pypi
+1. On [PyPI](https://pypi.org), create an API token scoped to the `quscope` project
+2. In the repository settings, open "Secrets and variables" → "Actions"
+3. Save the token as a repository secret named `PYPI_API_TOKEN`
 
 ### 2. Configure GitHub Environment
 
-1. Go to your GitHub repository settings
+1. Go to the repository settings
 2. Navigate to "Environments"
-3. Create a new environment named `pypi`
-4. Optionally add protection rules (recommended):
-   - Required reviewers
-   - Deployment branches (only main)
+3. Create an environment named `pypi`
+4. Optionally add protection rules such as required reviewers
 
 ### 3. Create a Release
 

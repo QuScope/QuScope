@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from quscope.quantum_cten.backends import Backend
+from quscope.quantum_ctem.backends import Backend
 
 from .circuits import Grid, multislice, probe, to_detector
 from .pattern import DiffractionPattern, on_detector, probabilities

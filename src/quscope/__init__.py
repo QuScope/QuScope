@@ -33,7 +33,7 @@ For more details, see the quantum_ctem subpackage.
 Author: Roberto dos Reis, Sean D. Lam
 """
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 
 # =============================================================================
 # High-Level API (Recommended for most users)

@@ -1,4 +1,4 @@
-# QuScope v0.4.0 · Quantum Algorithms for Electron Microscopy
+# QuScope v0.4.1 · Quantum Algorithms for Electron Microscopy
 
 [![PyPI version](https://badge.fury.io/py/quscope.svg)](https://badge.fury.io/py/quscope)
 [![Documentation Status](https://readthedocs.org/projects/quscope/badge/?version=latest)](https://quscope.readthedocs.io/en/latest/?badge=latest)

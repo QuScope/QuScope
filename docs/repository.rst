@@ -53,6 +53,10 @@ module level:
      - The main module — quantum circuits for CTEM/STEM imaging, materials,
        workflows, backends.
      - :doc:`api/quscope.quantum_ctem`
+   * - ``quscope.diffraction``
+     - Diffraction patterns from circuits that end in the detector plane; CBED
+       with multislice propagation.
+     - :doc:`api/quscope.diffraction`
    * - ``quscope.eels``
      - Correlated models, energy spectra and spatial response.
      - :doc:`eels`

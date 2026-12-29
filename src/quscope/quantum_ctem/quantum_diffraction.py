@@ -26,6 +26,7 @@ References
 
 from __future__ import annotations
 
+import warnings
 from typing import Dict, Optional, Tuple
 
 import numpy as np
@@ -201,12 +202,20 @@ def simulate_cbed(
     """
     Convergent-Beam Electron Diffraction (CBED).
 
+    .. deprecated:: 0.5
+        The probe is multiplied in twice, so the patterns are wrong.
+        Use ``quscope.diffraction.simulate_cbed``.
+
     Engine: focused probe × Bloch wave sample exit wave (most accurate),
     or focused probe × WPOA quantum exit wave.
     """
     N = V.shape[0]
     lam = relativistic_wavelength(voltage)
     sigma = interaction_constant(voltage, lam)
+    warnings.warn("quantum_diffracton.simulate_cbed applies the probe twice and gives wrong "
+                  "patterns; use quscope.diffraction.simulate_cbed", DeprecationWarning,
+                  stacklevel=2,
+                 )
     ix = int(probe_pos_frac[0] * N)
     iy = int(probe_pos_frac[1] * N)
 

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-28
+
+No changes to the package code.
+
+- Fixed the Read the Docs build, which failed for the 0.3.0 and 0.4.0 tags
+  because Git LFS was not installed before the notebooks were fetched.
+- The PyPI upload now runs from one workflow, on a published release or by
+  hand, and skips files that are already on PyPI.
+
 ## [0.4.0] - 2026-12-26
 
 - Removed (breaking) `simulate_nbd`, `simulate_kikuchi` and `simulate_ebsd` from

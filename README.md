@@ -74,6 +74,7 @@ print(f"Quantum–classical fidelity: {comparison['fidelity']:.6f}")   # → 1.0
 | `quantum_multislice_circuit` | CTEM multislice propagation | Alternating phase grating / Fresnel-propagator DiagonalGates + QFT |
 | `quantum_stem` | STEM imaging (single-slice WPOA) | One quantum circuit per probe position |
 | `quantum_stem_multislice` | STEM multislice propagation | Probe state through the multislice circuit per scan position |
+| `quscope.diffraction` | SAED, CBED, 4D-STEM, precession, thermal diffuse scattering, Bloch waves | Incident wave → multislice → QFT to the detector; one shot is one electron |
 | `quscope.eels` | Single spectra and momentum maps | Local density kicks, occupation measurements and classical controls |
 
 Atomic potentials come from abTEM (`quscope.ctem.AtomicPotential`, "kirkland" or "lobato"); QuScope ships no scattering-factor tables.
@@ -159,6 +160,7 @@ for explicit submission and job retrieval with a saved Runtime account.
 QuScope/
 ├── notebooks/                               # Feature-ordered gallery
 ├── src/quscope/
+│   ├── diffraction/                        # Electron diffraction modes
 │   ├── eels/                               # Electron energy-loss spectroscopy
 │   ├── frozen_phonon/                      # Thermal averaging
 │   ├── quantum_ctem/                        # Core quantum TEM modules

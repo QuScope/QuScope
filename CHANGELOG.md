@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+- Added `quscope.diffraction`: circuit stages for diffraction (`Grid`, `plane_wave`,
+  `probe`, `multislice`, `to_detector`) and `simulate_cbed`, a convergent-beam pattern
+  from one circuit with multislice propagation, as exact probabilities or measured electrons.
+  Patterns agree with abTEM to within 1% of the summed intensity up to 60 mrad on SrTiO3 [001].
+- Added to `quscope.diffraction`: `simulated_saed` (beam tilt, area aperture on a flag qubit),
+  `simulate_4dstem`, `simulate_precession` (all beam directions in one circuit), `simulate_thermal`
+  (elastic and diffuse scattering in one circuit), Bloch waves with one basis state per beam
+  (`structure_matrix`, `simulate_beams`, `bloch_spectrum`) and abTEM reference patterns
+  (`abtem_pattern`). Executed examples are currently sitting in `src/quscope/diffraction/examples`.
+- `quscoppe.quantum_ctem.quantum_diffraction.simulate_cbed` now gives a `DeprecationWarning`. It
+  multiplies the probe in twice, so its patterns are wrong: with no specimen, 20% of an 8 mrad
+  beam lands outside the disc. Use `quscope.diffraction.simulate_cbed`.
+- We can probably remove quantum_diffraction.py and quantum_bloch_wave.py from the
+  quantum_ctem module.
 
 ## [0.4.1] - 2026-12-28
 

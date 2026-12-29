@@ -60,7 +60,7 @@ Dynamical diffraction
 ---------------------
 
 :doc:`11 · Bloch waves <notebooks/11_bloch_wave>`
-   Compute a dynamical CTEM image and SAED and CBED patterns.
+   Evolve the diffracted beams of MoS₂ on a quantum register, read the Bloch-wave spectrum, and compare CTEM, SAED and CBED with multislice and abTEM.
 
 
 Electron spectroscopy

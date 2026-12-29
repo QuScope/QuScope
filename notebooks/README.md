@@ -28,7 +28,7 @@ From the checkout root, install with `pip install -e ".[viz]"` and launch `jupyt
 
 ## Dynamical diffraction
 
-- [11 · Bloch waves](11_bloch_wave.ipynb): Compute a dynamical CTEM image and SAED and CBED patterns.
+- [11 · Bloch waves](11_bloch_wave.ipynb): Evolve the diffracted beams of MoS₂ on a quantum register, read the Bloch-wave spectrum, and compare CTEM, SAED and CBED with multislice and abTEM.
 
 ## Electron spectroscopy
 
